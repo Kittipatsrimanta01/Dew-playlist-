@@ -100,7 +100,7 @@ input,select{font:inherit;color:var(--tx)}
  <div id="room" hidden>
   <div class="top" id="top"></div>
   <div id="demo"></div>
-  <div class="ytbox" id="ytwrap" hidden><div id="yt"></div><div class="ytshield"></div>
+  <div class="ytbox" id="ytwrap" hidden><div id="yt"></div>
    <div id="unlock"><div><button class="btn" onclick="A.unlock()">🔊 แตะเพื่อเริ่มเปิดเสียง</button><p>เครื่องนี้คือเครื่องเล่นเสียง ต้องแตะครั้งเดียวก่อนเบราว์เซอร์จะยอมเล่น</p></div></div></div>
   <div id="nowc"></div>
   <div id="body"></div>
@@ -198,6 +198,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 setInterval(()=>{ /* เครื่องเล่นรายงานตำแหน่งเพลงให้เครื่องอื่นเห็นทุก 5 วินาที */
  if(!isPlayer()||!unlocked||!ytReady||!S.R||!S.R.now||!S.R.playing||curKey!==S.R.now.n)return;
  let st=-1;try{st=yt.getPlayerState()}catch{}
+ if(st===2){try{yt.playVideo()}catch{}return}
  if(st!==1)return;
  const k=curKey,p=yt.getCurrentTime(),d=yt.getDuration();
  act(r=>{if(r.now&&r.now.n===k){r.now.pos=p;r.now.dur=d}});
