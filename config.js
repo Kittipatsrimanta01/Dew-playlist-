@@ -7,11 +7,11 @@ window.DEW_CONFIG = {
   // ถ้ายังไม่ตั้งค่า ให้ปล่อยเป็น null แล้วใช้ "โหมดเครื่องเดียว" ได้เลย
   // ตัวอย่าง:
   // firebase: {
-  //   apiKey: "AIza...",
-  //   authDomain: "ชื่อโปรเจกต์.firebaseapp.com",
-  //   databaseURL: "https://ชื่อโปรเจกต์-default-rtdb.asia-southeast1.firebasedatabase.app",
-  //   projectId: "ชื่อโปรเจกต์",
-  //   appId: "1:123:web:abc"
+  //   apiKey: "AIzaSyBo3iqtlmigXfKXEXe54vIQZ-gtZpq6Dpo",
+  //   authDomain: "dew-playlist.firebaseapp.com",
+  //   databaseURL: "https://dew-playlist-default-rtdb.asia-southeast1.firebasedatabase.app",
+  //   projectId: "dew-playlist",
+  //   appId: "1:462322496363:web:eafc9c5bc6f7a7eb39522e"
   // }
   firebase: null
 };
