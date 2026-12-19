@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dew playlist [Beta 1.0]</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050d24;--card:#0b1a3d;--card2:#10244d;--line:#1d3566;--tx:#e8f0ff;--mut:#8ea3cf;--ac:#35c6ff;--ac2:#ff7ab8;--ok:#4be3a0;--bad:#ff6b7a}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Prompt,system-ui,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;display:flex;justify-content:center}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select{font:inherit;color:var(--tx)}
+#app{width:100%;max-width:480px;min-height:100vh;position:relative;padding-bottom:84px}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#fff;color:#08122e;padding:10px 16px;border-radius:999px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+.pad{padding:16px}
+.btn{background:linear-gradient(135deg,var(--ac),#2f7bff);color:#041029;font-weight:600;padding:12px 18px;border-radius:14px;width:100%}
+.btn.ghost{background:var(--card2);color:var(--tx);border:1px solid var(--line)}
+.btn.sm{width:auto;padding:7px 12px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.beta{font-size:11px;background:var(--ac2);color:#2a0618;padding:2px 8px;border-radius:999px;font-weight:600;vertical-align:middle}
+.field{display:block;margin:14px 0}
+.field>span{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
+.field input[type=text],.field input[type=password],.field textarea,.search input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:none;font:inherit;color:var(--tx)}
+.field input:focus,.search input:focus,.field textarea:focus{border-color:var(--ac)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;padding:9px 6px;border-radius:9px;font-size:13px;color:var(--mut)}
+.seg button.on{background:var(--ac);color:#041029;font-weight:600}
+.hint{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.5}
+.hero{padding:56px 20px 20px;text-align:center}
+.logo{width:76px;height:76px;border-radius:24px;margin:0 auto 16px;background:linear-gradient(135deg,var(--ac),var(--ac2));display:grid;place-items:center;font-size:36px;box-shadow:0 10px 40px #35c6ff44}
+.hero h1{font-size:28px;font-weight:700}
+.hero p{color:var(--mut);margin-top:8px;font-size:14px;line-height:1.6}
+.join{display:flex;gap:8px;margin-top:10px}
+.join input{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-transform:uppercase;letter-spacing:3px;text-align:center;outline:none}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px;position:sticky;top:0;background:linear-gradient(var(--bg) 80%,transparent);z-index:5}
+.top h2{font-size:17px;font-weight:600;line-height:1.2}
+.top small{color:var(--mut);font-size:12px}
+.demo{margin:0 16px 10px;padding:8px 10px;border:1px dashed #3a5aa8;border-radius:12px;font-size:12px;color:var(--mut);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.demo select{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-size:12px}
+.ytbox{position:relative;aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden;margin:0 16px 10px}
+.ytbox iframe,#yt{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ytshield{position:absolute;inset:0}
+#unlock{position:absolute;inset:0;background:#050d24ee;display:grid;place-items:center;text-align:center;padding:16px;z-index:3}
+#unlock p{font-size:12px;color:var(--mut);margin-top:8px}
+.now{margin:0 16px;padding:14px;border-radius:20px;background:linear-gradient(160deg,#12306b,#0b1a3d);border:1px solid var(--line)}
+.now .lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-bottom:10px}
+.row{display:flex;gap:12px;align-items:center}
+.th{width:56px;height:56px;border-radius:12px;flex:none;object-fit:cover;background:#16306a}
+.th.sm{width:44px;height:44px;border-radius:10px}
+.av{display:grid;place-items:center;font-weight:700;color:#fff}
+.ti{min-width:0;flex:1}
+.ti b{display:-webkit-box;font-weight:500;font-size:14px;line-height:1.35;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ti small{color:var(--mut);font-size:12px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:6px;background:#1a2f62;border-radius:9px;margin:14px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),#7cf);border-radius:9px;transition:width .4s linear}
+.times{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.ctl{display:flex;gap:10px;justify-content:center;margin-top:10px}
+.ctl button{width:48px;height:48px;border-radius:50%;background:var(--card2);border:1px solid var(--line);font-size:18px}
+.ctl button.main{background:var(--ac);color:#041029;width:56px;height:56px;font-size:22px}
+.ctl button:disabled{opacity:.35}
+.sec{display:flex;justify-content:space-between;align-items:center;padding:18px 16px 8px;font-size:14px;color:var(--mut)}
+.sec b{color:var(--tx);font-weight:600}
+.item{display:flex;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid #0f2149}
+.item .n{width:18px;color:var(--mut);font-size:13px;text-align:center}
+.by{font-size:11px;color:var(--ac);background:#35c6ff1a;border-radius:6px;padding:1px 6px;margin-left:4px}
+.act{display:flex;gap:4px}
+.act button{width:34px;height:34px;border-radius:10px;background:var(--card2);font-size:14px}
+.act .go{background:var(--ac);color:#041029}
+.empty{text-align:center;color:var(--mut);padding:36px 20px;font-size:14px;line-height:1.7}
+.search{padding:0 16px 6px;position:sticky;top:56px;background:var(--bg);z-index:4}
+.search form{display:flex;gap:8px}
+.banner{margin:10px 16px;padding:10px 12px;border-radius:12px;background:#ff6b7a1a;border:1px solid #ff6b7a55;font-size:13px;color:#ffb3bb}
+.note{margin:10px 16px;font-size:12px;color:var(--mut);line-height:1.6}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;background:#071334f2;backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:10}
+.nav button{flex:1;padding:6px;font-size:11px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+.nav button span{font-size:20px}
+.nav button.on{color:var(--ac)}
+.nav em{position:absolute;top:0;right:22%;background:var(--ac2);color:#2a0618;font-style:normal;font-size:10px;font-weight:700;border-radius:99px;padding:0 5px}
+.hist{opacity:.55}
+.mem{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #0f2149}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:4px}
+.tog{width:46px;height:26px;border-radius:99px;background:var(--line);position:relative;flex:none}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.tog.on{background:var(--ac)}.tog.on::after{left:23px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#modal{position:fixed;inset:0;display:none;place-items:center;background:#000a;z-index:40;padding:20px}
+#modal.on{display:grid}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;width:100%;max-width:360px;text-align:center}
+.qr{background:#fff;padding:10px;border-radius:14px;margin:12px auto;width:200px;height:200px}
+.qr svg{width:100%;height:100%;display:block}
+.code{font-size:34px;font-weight:700;letter-spacing:6px;color:var(--ac)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="screen"></div>
+ <div id="room" hidden>
+  <div class="top" id="top"></div>
+  <div id="demo"></div>
+  <div class="ytbox" id="ytwrap" hidden><div id="yt"></div><div class="ytshield"></div>
+   <div id="unlock"><div><button class="btn" onclick="A.unlock()">🔊 แตะเพื่อเริ่มเปิดเสียง</button><p>เครื่องนี้คือเครื่องเล่นเสียง ต้องแตะครั้งเดียวก่อนเบราว์เซอร์จะยอมเล่น</p></div></div></div>
+  <div id="nowc"></div>
+  <div id="body"></div>
+  <nav class="nav" id="nav"></nav>
+ </div>
+</div>
+<div id="toast"></div>
+<div id="modal"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script type="module">
+const CFG=window.DEW_CONFIG||{};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
+const dec=s=>{const t=document.createElement('textarea');t.innerHTML=s;return t.value};
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
+let uid=LS.get('dew_uid',null);if(!uid){uid='u'+Math.random().toString(36).slice(2,9);LS.set('dew_uid',uid)}
+const S={mode:null,code:null,R:null,tab:'queue',me:uid,playerOn:LS.get('dew_playeron',true),showHist:false,posRecv:0,rnote:'',res:[],bodyTab:null};
+let backend=null,unsub=null;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)}
+
+/* ---------- ที่เก็บคิว: เครื่องเดียว (localStorage) ---------- */
+const localBE={kind:'local',subs:null,
+ load(){return LS.get('dew_local',null)},
+ async mutate(fn){const r=this.load();if(!r)return;fn(r);LS.set('dew_local',r);this.subs&&this.subs(r)},
+ sub(cb){this.subs=cb;cb(this.load());return()=>{this.subs=null}},
+ async create(r){LS.set('dew_local',r)},
+ async get(){return this.load()},
+ async remove(){LS.del('dew_local')}};
+/* ---------- ที่เก็บคิว: หลายเครื่อง (Firebase Realtime Database) ---------- */
+async function initCloud(){
+ if(!CFG.firebase)return null;
+ const base='https://www.gstatic.com/firebasejs/10.12.2/';
+ const [A1,D]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-database.js')]);
+ const d=D.getDatabase(A1.initializeApp(CFG.firebase));
+ const ref=c=>D.ref(d,'rooms/'+c);
+ return{kind:'cloud',
+  async get(c){return (await D.get(ref(c))).val()},
+  async create(r){await D.set(ref(r.code),r)},
+  async mutate(fn){await D.runTransaction(ref(S.code),cur=>{if(cur===null)return cur;fn(cur);return cur})},
+  sub(cb){return D.onValue(ref(S.code),s=>cb(s.val()))},
+  async remove(){await D.set(ref(S.code),null)}};
+}
+const norm=r=>{r.queue=r.queue||[];r.history=r.history||[];r.users=r.users||{};return r};
+async function act(fn){let err=null;await backend.mutate(r=>{norm(r);err=fn(r)||null});if(err)toast(err);return err}
+
+/* ---------- กติกาห้อง ---------- */
+const isHost=(r,id)=>r.hostId===id;
+const nameOf=(r,id)=>(r.users[id]&&r.users[id].name)||'?';
+const canAdd=(r,id)=>{const u=r.users[id];return !!u&&!u.muted&&(r.addBy==='all'||isHost(r,id))};
+const canPlay=(r,id)=>r.playBy==='all'||isHost(r,id);
+const mine=(r,id)=>r.queue.filter(q=>q.by===id).length;
+function ordered(r){
+ if(r.order!=='rr')return [...r.queue].sort((a,b)=>(b.top?1:0)-(a.top?1:0));
+ const c={};const L=r.queue.map((q,i)=>{c[q.by]=(c[q.by]||0)+1;return{q,i,rd:c[q.by]}});
+ L.sort((x,y)=>(y.q.top?1:0)-(x.q.top?1:0)||x.rd-y.rd||x.i-y.i);return L.map(x=>x.q)}
+function advance(r){
+ if(r.now){r.history.push({vid:r.now.vid,t:r.now.t,a:r.now.a,by:r.now.by,bad:!!r.now.bad});r.history=r.history.slice(-30)}
+ const o=ordered(r);
+ if(!o.length){r.now=null;r.playing=false;return}
+ const q=o[0];r.queue=r.queue.filter(x=>x.qid!==q.qid);
+ r.n=(r.n||0)+1;r.now={vid:q.vid,t:q.t,a:q.a,by:q.by,pos:0,n:r.n};r.playing=true}
+const thumb=(vid,c='')=>`<img class="th ${c}" loading="lazy" src="https://i.ytimg.com/vi/${esc(vid)}/mqdefault.jpg" alt="">`;
+const avatar=n=>`<div class="th sm av" style="background:hsl(${hue(n)} 60% 40%)">${esc([...String(n)][0]||'?')}</div>`;
+
+/* ---------- ตัวเล่น YouTube (ทำงานเฉพาะเครื่องเล่นเสียง) ---------- */
+let yt=null,ytReady=false,ytLoading=false,curKey=null,unlocked=false;
+const isPlayer=()=>S.mode==='local'||!!(S.R&&isHost(S.R,S.me)&&S.playerOn);
+function loadYT(){
+ if(yt||ytLoading)return;ytLoading=true;
+ const init=()=>{const pv={playsinline:1,controls:0,disablekb:1,rel:0,modestbranding:1};if(location.protocol.startsWith('http'))pv.origin=location.origin;
+  yt=new YT.Player('yt',{width:'100%',height:'100%',playerVars:pv,events:{onReady:()=>{ytReady=true;syncPlayer()},onStateChange:onYT,onError:onYTErr}})};
+ if(window.YT&&YT.Player)init();else{window.onYouTubeIframeAPIReady=init;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s)}
+}
+function syncPlayer(){
+ if(!isPlayer()||!ytReady||!unlocked||!S.R)return;
+ const r=S.R;
+ if(!r.now){curKey=null;try{yt.stopVideo()}catch{}return}
+ if(curKey!==r.now.n){curKey=r.now.n;yt.loadVideoById(r.now.vid,r.now.pos>3?r.now.pos:0)}
+ let st=-1;try{st=yt.getPlayerState()}catch{}
+ if(r.playing&&st!==1&&st!==3)yt.playVideo();
+ if(!r.playing&&st===1)yt.pauseVideo();
+}
+function onYT(e){
+ if(e.data===0&&isPlayer()&&S.R&&S.R.now&&S.R.now.n===curKey){const k=curKey;act(r=>{if(r.now&&r.now.n===k)advance(r)})}
+}
+function onYTErr(){
+ const k=curKey;toast('เพลงนี้เจ้าของไม่อนุญาตให้ฝังเล่น ข้ามให้แล้ว');
+ act(r=>{if(r.now&&r.now.n===k){r.now.bad=true;advance(r)}});
+}
+async function keepAwake(){try{if(navigator.wakeLock)await navigator.wakeLock.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&unlocked)keepAwake()});
+setInterval(()=>{ /* เครื่องเล่นรายงานตำแหน่งเพลงให้เครื่องอื่นเห็นทุก 5 วินาที */
+ if(!isPlayer()||!unlocked||!ytReady||!S.R||!S.R.now||!S.R.playing||curKey!==S.R.now.n)return;
+ let st=-1;try{st=yt.getPlayerState()}catch{}
+ if(st!==1)return;
+ const k=curKey,p=yt.getCurrentTime(),d=yt.getDuration();
+ act(r=>{if(r.now&&r.now.n===k){r.now.pos=p;r.now.dur=d}});
+},5000);
+function elapsed(){
+ const r=S.R;if(!r||!r.now)return 0;
+ if(isPlayer()&&ytReady&&unlocked&&curKey===r.now.n){try{return yt.getCurrentTime()}catch{}}
+ return (r.now.pos||0)+(r.playing?(Date.now()-S.posRecv)/1000:0)}
+function duration(){
+ const r=S.R;if(!r||!r.now)return 0;
+ if(isPlayer()&&ytReady&&unlocked&&curKey===r.now.n){try{const d=yt.getDuration();if(d>0)return d}catch{}}
+ return r.now.dur||0}
+setInterval(()=>{const b=$('pb'),t=$('pt');if(!b||!S.R||!S.R.now)return;const d=duration(),e=elapsed();b.style.width=d?Math.min(100,e/d*100)+'%':'0%';t.textContent=fmt(e);const pd=$('pd');if(pd&&d)pd.textContent=fmt(d)},500);
+
+/* ---------- วาดหน้าจอ ---------- */
+function home(){
+ $('room').hidden=true;$('screen').hidden=false;
+ const ok=!!cloudBE;
+ $('screen').innerHTML=`<div class="hero"><div class="logo">🎧</div><h1>Dew playlist <span class="beta">Beta 1.0</span></h1><p>คิวเพลงกลางวง ใครเพิ่มก่อนได้ฟังก่อน<br>ไม่ต้องเถียงกันอีกว่าเพลงใครมาก่อนมาหลัง</p></div>
+ <div class="pad"><button class="btn" onclick="A.form('cloud')" ${ok?'':'disabled'}>+ สร้างห้อง (หลายเครื่อง สแกน QR)</button>
+ ${ok?'':'<p class="hint">ยังไม่ได้ตั้งค่า Firebase ใน config.js จึงยังใช้โหมดหลายเครื่องไม่ได้</p>'}
+ <button class="btn ghost" style="margin-top:10px" onclick="A.form('local')">+ สร้างห้อง (เครื่องเดียว ส่งมือถือต่อกัน)</button>
+ ${ok?'<div class="join"><input id="jc" maxlength="4" placeholder="รหัสห้อง"><button class="btn ghost sm" onclick="A.joinCode()">เข้าห้อง</button></div>':''}</div>`;
+}
+function seg(id,opts){return `<div class="seg" id="${id}">${opts.map(([v,l],i)=>`<button type="button" class="${i?'':'on'}" data-v="${v}">${l}</button>`).join('')}</div>`}
+function form(mode){
+ $('room').hidden=true;$('screen').hidden=false;
+ $('screen').innerHTML=`<div class="top"><h2>สร้างห้อง (${mode==='cloud'?'หลายเครื่อง':'เครื่องเดียว'})</h2><button class="btn ghost sm" onclick="A.home()">ยกเลิก</button></div><div class="pad">
+ <label class="field"><span>ชื่อห้อง</span><input type="text" id="f_name" value="ห้องวงเหล้าวันเสาร์"></label>
+ ${mode==='cloud'?`<label class="field"><span>ชื่อเล่นของคุณ (โฮสต์)</span><input type="text" id="f_me" value="${esc(LS.get('dew_name','Dew'))}"></label>`
+ :`<label class="field"><span>ชื่อคนในวง คั่นด้วยเครื่องหมายจุลภาค (คนแรกคือโฮสต์)</span><input type="text" id="f_names" value="Dew, Tonnam, Nino, Fah"></label>`}
+ <div class="field"><span>ใครเพิ่มเพลงได้</span>${seg('g_add',[['all','ทุกคน'],['host','เฉพาะโฮสต์']])}</div>
+ <div class="field"><span>ใครกดฟัง / ข้ามเพลงได้</span>${seg('g_play',[['host','เฉพาะโฮสต์'],['all','ทุกคน']])}</div>
+ <div class="field"><span>ลำดับคิว</span>${seg('g_ord',[['rr','สลับคนละเพลง'],['fifo','มาก่อนได้ก่อน']])}<div class="hint">สลับคนละเพลง: A, B, C, A, B, C… คนที่เพิ่มรัวๆ จะไม่แซงคนอื่น</div></div>
+ <label class="field"><span>จำกัดเพลงในคิวต่อคน: <b id="lv">3</b></span><input type="range" id="f_lim" min="1" max="10" value="3" style="width:100%" oninput="document.getElementById('lv').textContent=this.value"></label>
+ ${mode==='cloud'?'<label class="field"><span>รหัสผ่านห้อง (ไม่บังคับ)</span><input type="password" id="f_pin" placeholder="เช่น 1234"></label>':''}
+ <button class="btn" onclick="A.create('${mode}')" style="margin-top:8px">สร้างห้อง</button></div>`;
+ document.querySelectorAll('.seg').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')});
+}
+function renderRoom(){
+ const r=S.R,pl=isPlayer();
+ $('screen').hidden=true;$('room').hidden=false;
+ $('ytwrap').hidden=!pl;$('unlock').style.display=(pl&&!unlocked)?'grid':'none';
+ $('top').innerHTML=`<div><h2>${esc(r.name)}</h2><small><span class="dot"></span>${Object.keys(r.users).length} คนในห้อง${S.mode==='cloud'?' · รหัส '+esc(r.code):' · โหมดเครื่องเดียว'}</small></div>${S.mode==='cloud'?'<button class="btn ghost sm" onclick="A.share()">QR / แชร์</button>':''}`;
+ $('demo').innerHTML=S.mode==='local'?`<div class="demo">📱 ตอนนี้คนถือมือถือ: <select onchange="A.who(this.value)">${Object.entries(r.users).map(([id,u])=>`<option value="${id}" ${id===S.me?'selected':''}>${esc(u.name)}${isHost(r,id)?' (โฮสต์)':''}</option>`).join('')}</select></div>`:'';
+ renderNow();renderBody();
+ $('nav').innerHTML=[['queue','🎵','คิว',r.queue.length],['search','🔍','ค้นหา',0],['people','👥','คนในห้อง',0],['set','⚙️','ตั้งค่า',0]].map(([k,i,l,n])=>`<button class="${S.tab===k?'on':''}" onclick="A.tab('${k}')"><span>${i}</span>${l}${n?`<em>${n}</em>`:''}</button>`).join('');
+}
+function renderNow(){
+ const r=S.R,n=r.now,cp=canPlay(r,S.me);
+ if(!n){$('nowc').innerHTML='<div class="now"><div class="lbl"><span>กำลังเล่น</span><span>ว่าง</span></div><div class="empty" style="padding:14px">ยังไม่มีเพลง เพิ่มเพลงเข้าคิวได้เลย</div></div>';return}
+ const d=duration();
+ $('nowc').innerHTML=`<div class="now"><div class="lbl"><span>${r.playing?'▶ กำลังเล่น':'⏸ หยุดชั่วคราว'}${isPlayer()?'':' · เสียงออกที่เครื่องโฮสต์'}</span><span>เพิ่มโดย ${esc(nameOf(r,n.by))}</span></div>
+ <div class="row">${thumb(n.vid)}<div class="ti"><b>${esc(n.t)}</b><small>${esc(n.a)}</small></div></div>
+ <div class="bar"><i id="pb" style="width:${d?Math.min(100,elapsed()/d*100):0}%"></i></div><div class="times"><span id="pt">${fmt(elapsed())}</span><span id="pd">${d?fmt(d):''}</span></div>
+ <div class="ctl"><button class="main" onclick="A.toggle()" ${cp?'':'disabled'}>${r.playing?'⏸':'▶'}</button><button onclick="A.skip()" ${cp?'':'disabled'}>⏭</button></div>
+ ${cp?'':'<p class="hint" style="text-align:center">ห้องนี้ให้เฉพาะโฮสต์กดฟัง</p>'}</div>`}
+function renderBody(){
+ const r=S.R,t=S.tab;
+ if(t==='search'){
+  if(S.bodyTab!=='search'){S.bodyTab='search';$('body').innerHTML=`<div id="sbn"></div><div class="search"><form onsubmit="A.search(event)"><input id="qs" placeholder="ค้นชื่อเพลง หรือวางลิงก์ YouTube" enterkeyhint="search" value="${esc(S.q||'')}"><button class="btn sm" style="flex:none">ค้นหา</button></form></div><div id="res"></div><p class="note">กดปุ่มค้นหาหรือ Enter เพื่อค้น (แต่ละครั้งกินโควตา YouTube API ฟรี ประมาณ 100 ครั้งต่อวัน) การวางลิงก์ไม่กินโควตา</p>`}
+  renderRes();return}
+ S.bodyTab=t;
+ $('body').innerHTML=t==='queue'?queueHTML(r):t==='people'?peopleHTML(r):settingsHTML(r);
+}
+function renderRes(){
+ const r=S.R,box=$('res');if(!box)return;
+ const ok=canAdd(r,S.me);
+ $('sbn').innerHTML=ok?'':`<div class="banner">${r.users[S.me]&&r.users[S.me].muted?'โฮสต์ปิดสิทธิ์เพิ่มเพลงของคุณอยู่':'ห้องนี้ให้เฉพาะโฮสต์เพิ่มเพลง'}</div>`;
+ box.innerHTML=(S.rnote?`<div class="empty">${esc(S.rnote)}</div>`:'')+S.res.map((s,i)=>{const inQ=r.queue.some(q=>q.vid===s.vid)||(r.now&&r.now.vid===s.vid);
+  return `<div class="item">${thumb(s.vid,'sm')}<div class="ti"><b>${esc(s.t)}</b><small>${esc(s.a)}</small></div><button class="btn sm" ${inQ||!ok?'disabled':''} onclick="A.add(${i})">${inQ?'อยู่ในคิว':'+ เพิ่ม'}</button></div>`}).join('');
+}
+function queueHTML(r){
+ const o=ordered(r),me=S.me,host=isHost(r,me);
+ let h=`<div class="sec"><span><b>คิวถัดไป</b> · ${o.length} เพลง</span><span>${host?'โฮสต์ไม่จำกัด':`ของคุณ ${mine(r,me)}/${r.limit}`}</span></div>`;
+ if(!o.length)h+='<div class="empty">คิวว่าง 🎶<br>ไปแท็บ “ค้นหา” แล้วเพิ่มเพลงกันเลย</div>';
+ h+=o.map((q,i)=>`<div class="item"><div class="n">${i+1}</div>${thumb(q.vid,'sm')}<div class="ti"><b>${esc(q.t)}</b><small>${esc(q.a)}<span class="by">${esc(nameOf(r,q.by))}</span>${q.top?'<span class="by" style="color:var(--ac2)">เพลงถัดไป</span>':''}</small></div>
+ <div class="act">${canPlay(r,me)?`<button class="go" onclick="A.play('${q.qid}')">▶</button>`:''}${host&&i>0?`<button onclick="A.top('${q.qid}')">⤒</button>`:''}${(host||q.by===me)?`<button onclick="A.rm('${q.qid}')">✕</button>`:''}</div></div>`).join('');
+ h+=`<div class="sec"><button onclick="A.hist()" style="color:var(--mut)">${S.showHist?'▾':'▸'} เล่นไปแล้ว (${r.history.length})</button></div>`;
+ if(S.showHist)h+=[...r.history].reverse().map(q=>`<div class="item hist">${thumb(q.vid,'sm')}<div class="ti"><b>${esc(q.t)}</b><small>${esc(q.a)} · ${esc(nameOf(r,q.by))}${q.bad?' · เล่นไม่ได้':''}</small></div></div>`).join('');
+ return h}
+function peopleHTML(r){
+ const host=isHost(r,S.me);
+ return `<div class="sec"><b>คนในห้อง</b><span>${Object.keys(r.users).length} คน</span></div>`+Object.entries(r.users).map(([id,p])=>`<div class="mem">${avatar(p.name)}<div class="ti"><b>${esc(p.name)} ${isHost(r,id)?'<span class="by">โฮสต์</span>':''}${p.muted?'<span class="by" style="color:var(--bad)">ถูกปิดสิทธิ์</span>':''}</b><small>${isHost(r,id)?'':`คิว ${mine(r,id)}/${r.limit}`}</small></div>${host&&!isHost(r,id)?`<button class="btn ghost sm" onclick="A.mute('${id}')">${p.muted?'เปิดสิทธิ์':'ปิดสิทธิ์เพิ่ม'}</button>`:''}</div>`).join('')+'<p class="note">โฮสต์ปิดสิทธิ์เพิ่มเพลงของคนที่กดมั่วได้ทีละคน</p>'}
+function settingsHTML(r){
+ const host=isHost(r,S.me),dis=host?'':'style="opacity:.5;pointer-events:none"';
+ const sg=(k,o)=>`<div class="seg" ${dis}>${o.map(([v,l])=>`<button class="${r[k]===v?'on':''}" onclick="A.set('${k}','${v}')">${l}</button>`).join('')}</div>`;
+ return `<div class="pad">${host?'':'<div class="banner" style="margin:0 0 6px">เฉพาะโฮสต์เท่านั้นที่แก้ตั้งค่าได้</div>'}
+ <div class="field"><span>ใครเพิ่มเพลงได้</span>${sg('addBy',[['all','ทุกคน'],['host','เฉพาะโฮสต์']])}</div>
+ <div class="field"><span>ใครกดฟัง / ข้ามเพลงได้</span>${sg('playBy',[['host','เฉพาะโฮสต์'],['all','ทุกคน']])}</div>
+ <div class="field"><span>ลำดับคิว</span>${sg('order',[['rr','สลับคนละเพลง'],['fifo','มาก่อนได้ก่อน']])}</div>
+ <label class="field"><span>จำกัดเพลงต่อคน: <b>${r.limit}</b></span><input type="range" min="1" max="10" value="${r.limit}" ${host?'':'disabled'} style="width:100%" onchange="A.limit(this.value)"></label>
+ ${S.mode==='cloud'&&host?`<div class="field sw"><span style="margin:0;color:var(--tx)">เครื่องนี้เป็นเครื่องเล่นเสียง</span><button class="tog ${S.playerOn?'on':''}" onclick="A.player()"></button></div>`:''}
+ ${S.mode==='cloud'?'<button class="btn ghost" onclick="A.share()">แสดง QR ห้อง</button>':''}
+ ${host?'<button class="btn ghost" style="margin-top:8px" onclick="A.clear()">ล้างคิวทั้งหมด</button><button class="btn ghost" style="margin-top:8px;color:var(--bad)" onclick="A.close()">ปิดห้อง (ลบห้อง)</button>':''}
+ <button class="btn ghost" style="margin-top:8px" onclick="A.leave()">ออกจากห้อง</button></div>`}
+
+/* ---------- เข้าห้อง ---------- */
+let cloudBE=null;
+function onRoom(r){
+ if(!r){if(S.R)toast('ห้องถูกปิดแล้ว');LS.del('dew_last');S.R=null;S.mode=null;home();return}
+ norm(r);const p=S.R&&S.R.now,c=r.now;
+ if(!p||!c||p.pos!==c.pos||p.n!==c.n||S.R.playing!==r.playing)S.posRecv=Date.now();
+ S.R=r;
+ if(S.mode==='local'){S.me=LS.get('dew_localme',r.hostId);if(!r.users[S.me])S.me=r.hostId}
+ renderRoom();
+ if(isPlayer())loadYT();
+ syncPlayer();
+}
+function enter(){LS.set('dew_last',{mode:S.mode,code:S.code});S.bodyTab=null;if(unsub)unsub();unsub=backend.sub(onRoom)}
+async function joinFlow(code){
+ S.mode='cloud';S.code=code;backend=cloudBE;
+ const r=await cloudBE.get(code);
+ if(!r){toast('ไม่พบห้อง '+code);S.mode=null;home();return}
+ const name=LS.get('dew_name','');
+ if(r.users&&r.users[uid]&&!r.pin){enter();return}
+ $('room').hidden=true;$('screen').hidden=false;
+ $('screen').innerHTML=`<div class="hero"><div class="logo">🎧</div><h1>${esc(r.name)}</h1><p>เข้าห้อง ${esc(code)}</p></div><div class="pad"><label class="field"><span>ชื่อเล่นของคุณ</span><input type="text" id="j_name" value="${esc(name)}"></label>${r.pin?'<label class="field"><span>รหัสผ่านห้อง</span><input type="password" id="j_pin"></label>':''}<button class="btn" onclick="A.join('${esc(code)}')">เข้าห้อง</button></div>`;
+}
+async function resume(){
+ const last=LS.get('dew_last',null);if(!last)return false;
+ if(last.mode==='local'){if(!localBE.load())return false;S.mode='local';S.code='LOCAL';backend=localBE;enter();return true}
+ if(last.mode==='cloud'&&cloudBE&&LS.get('dew_name','')){
+  const r=await cloudBE.get(last.code);if(!r)return false;
+  S.mode='cloud';S.code=last.code;backend=cloudBE;
+  await backend.mutate(x=>{norm(x);if(!x.users[uid])x.users[uid]={name:LS.get('dew_name','')}});
+  enter();return true}
+ return false}
+
+/* ---------- ปุ่มต่างๆ ---------- */
+const A=window.A={
+ home,form,tab(k){S.tab=k;renderRoom();window.scrollTo(0,0)},
+ hist(){S.showHist=!S.showHist;renderBody()},
+ who(id){S.me=id;LS.set('dew_localme',id);S.bodyTab=null;renderRoom()},
+ unlock(){unlocked=true;$('unlock').style.display='none';keepAwake();loadYT();syncPlayer()},
+ async create(mode){
+  const g=id=>document.querySelector('#'+id+' .on').dataset.v;
+  const room={name:$('f_name').value.trim()||'ห้องของเรา',addBy:g('g_add'),playBy:g('g_play'),order:g('g_ord'),limit:+$('f_lim').value,pin:'',queue:[],history:[],now:null,playing:false,n:0,created:Date.now()};
+  if(mode==='local'){
+   const names=[...new Set($('f_names').value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean))];
+   if(!names.length)return toast('ใส่ชื่ออย่างน้อย 1 คน');
+   room.users={};names.forEach((n,i)=>room.users['l'+i]={name:n});
+   room.hostId='l0';room.code='LOCAL';S.mode='local';S.code='LOCAL';backend=localBE;LS.set('dew_localme','l0');
+   await localBE.create(room);enter();return}
+  const name=$('f_me').value.trim()||'โฮสต์';LS.set('dew_name',name);room.pin=$('f_pin').value||'';
+  let code;for(let i=0;i<8;i++){code=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('');if(!(await cloudBE.get(code)))break}
+  room.code=code;room.hostId=uid;room.users={[uid]:{name}};
+  S.mode='cloud';S.code=code;backend=cloudBE;S.playerOn=true;LS.set('dew_playeron',true);
+  try{await cloudBE.create(room)}catch(e){toast('สร้างห้องไม่ได้ ตรวจ Firebase rules และ config.js');S.mode=null;return}
+  enter();A.share()},
+ joinCode(){const c=$('jc').value.trim().toUpperCase();if(c.length!==4)return toast('ใส่รหัสห้อง 4 ตัว');joinFlow(c)},
+ async join(code){
+  const name=$('j_name').value.trim();if(!name)return toast('ใส่ชื่อเล่นก่อน');
+  const r=await cloudBE.get(code);if(!r)return toast('ไม่พบห้อง');
+  if(r.pin&&$('j_pin').value!==r.pin)return toast('รหัสผ่านห้องไม่ถูกต้อง');
+  LS.set('dew_name',name);S.mode='cloud';S.code=code;backend=cloudBE;
+  await backend.mutate(x=>{norm(x);x.users[uid]={...(x.users[uid]||{}),name}});enter()},
+ share(){
+  const url=location.origin+location.pathname+'?r='+S.code;
+  const q=qrcode(0,'M');q.addData(url);q.make();
+  $('modal').innerHTML=`<div class="sheet"><b>ให้เพื่อนสแกนเพื่อเข้าห้อง</b><div class="qr">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div><div class="code">${esc(S.code)}</div><p class="hint">${S.R&&S.R.pin?'ห้องนี้มีรหัสผ่าน เพื่อนต้องกรอกก่อนเข้า<br>':''}${esc(url)}</p><button class="btn ghost" style="margin-top:12px" onclick="A.copy()">คัดลอกลิงก์</button><button class="btn" style="margin-top:8px" onclick="document.getElementById('modal').classList.remove('on')">ปิด</button></div>`;
+  $('modal').classList.add('on');$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('on')}},
+ async copy(){try{await navigator.clipboard.writeText(location.origin+location.pathname+'?r='+S.code);toast('คัดลอกลิงก์แล้ว')}catch{toast('คัดลอกไม่ได้ ให้กดค้างที่ลิงก์เอง')}},
+ async search(e){
+  e.preventDefault();const q=$('qs').value.trim();S.q=q;if(!q)return;
+  const m=q.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([\w-]{11})/);
+  if(m){
+   S.rnote='กำลังดึงชื่อเพลง...';S.res=[];renderRes();
+   let t='วิดีโอ YouTube',a='';
+   try{const rs=await fetch('https://www.youtube.com/oembed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+m[1])+'&format=json');if(rs.ok){const j=await rs.json();t=j.title;a=j.author_name}}catch{}
+   S.res=[{vid:m[1],t,a}];S.rnote='';renderRes();return}
+  if(!CFG.youtubeApiKey){S.res=[];S.rnote='ยังไม่ได้ใส่ YouTube API key ใน config.js ตอนนี้วางลิงก์ YouTube แทนได้';renderRes();return}
+  S.rnote='กำลังค้นหา...';S.res=[];renderRes();
+  try{
+   const u='https://www.googleapis.com/youtube/v3/search?'+new URLSearchParams({part:'snippet',type:'video',maxResults:'12',videoEmbeddable:'true',videoSyndicated:'true',videoCategoryId:'10',q,key:CFG.youtubeApiKey});
+   const rs=await fetch(u),j=await rs.json();
+   if(!rs.ok)throw new Error((j.error&&j.error.message)||'error');
+   S.res=(j.items||[]).map(i=>({vid:i.id.videoId,t:dec(i.snippet.title),a:dec(i.snippet.channelTitle)}));
+   S.rnote=S.res.length?'':'ไม่พบเพลงที่ค้นหา';
+  }catch(err){S.res=[];S.rnote='ค้นหาไม่ได้: '+err.message}
+  renderRes()},
+ async add(i){
+  const s=S.res[i];if(!s)return;
+  const e=await act(r=>{const id=S.me;
+   if(!canAdd(r,id))return r.users[id]&&r.users[id].muted?'โฮสต์ปิดสิทธิ์เพิ่มเพลงของคุณอยู่':'ห้องนี้ให้เฉพาะโฮสต์เพิ่มเพลง';
+   if(r.queue.some(q=>q.vid===s.vid)||(r.now&&r.now.vid===s.vid))return 'เพลงนี้อยู่ในคิวแล้ว';
+   if(!isHost(r,id)&&mine(r,id)>=r.limit)return 'คุณเพิ่มครบ '+r.limit+' เพลงแล้ว รอเพลงของคุณถูกเล่นก่อน';
+   r.queue.push({qid:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),vid:s.vid,t:s.t,a:s.a,by:id,top:false});
+   if(!r.now)advance(r)});
+  if(!e)toast('เพิ่มแล้ว: '+s.t)},
+ play(qid){act(r=>{if(!canPlay(r,S.me))return 'ห้องนี้ให้เฉพาะโฮสต์กดฟัง';const q=r.queue.find(x=>x.qid===qid);if(!q)return;r.queue.forEach(x=>x.top=false);q.top=true;advance(r)})},
+ rm(qid){act(r=>{const q=r.queue.find(x=>x.qid===qid);if(!q)return;if(q.by!==S.me&&!isHost(r,S.me))return 'ลบได้เฉพาะเพลงของตัวเอง';r.queue=r.queue.filter(x=>x.qid!==qid)})},
+ top(qid){act(r=>{if(!isHost(r,S.me))return;const q=r.queue.find(x=>x.qid===qid);if(!q)return;r.queue.forEach(x=>x.top=false);q.top=true})},
+ toggle(){act(r=>{if(!canPlay(r,S.me))return 'ห้องนี้ให้เฉพาะโฮสต์กดฟัง';if(r.now)r.playing=!r.playing})},
+ skip(){act(r=>{if(!canPlay(r,S.me))return 'ห้องนี้ให้เฉพาะโฮสต์กดฟัง';advance(r)})},
+ mute(id){act(r=>{if(!isHost(r,S.me)||!r.users[id])return;r.users[id].muted=!r.users[id].muted})},
+ set(k,v){act(r=>{if(!isHost(r,S.me))return;r[k]=v})},
+ limit(v){act(r=>{if(!isHost(r,S.me))return;r.limit=+v})},
+ clear(){act(r=>{if(!isHost(r,S.me))return;r.queue=[]})},
+ player(){S.playerOn=!S.playerOn;LS.set('dew_playeron',S.playerOn);if(!S.playerOn&&yt&&ytReady){try{yt.pauseVideo()}catch{}}renderRoom();if(S.playerOn){loadYT();syncPlayer()}},
+ async close(){if(!confirm('ปิดห้องและลบคิวทั้งหมด?'))return;await backend.remove();LS.del('dew_last');location.href=location.pathname},
+ leave(){if(unsub)unsub();LS.del('dew_last');location.href=location.pathname}
+};
+
+/* ---------- เริ่มทำงาน ---------- */
+(async()=>{
+ try{cloudBE=await initCloud()}catch(e){cloudBE=null;toast('เชื่อมต่อ Firebase ไม่ได้ ตรวจ config.js')}
+ const p=(new URLSearchParams(location.search).get('r')||'').toUpperCase();
+ if(p&&cloudBE){await joinFlow(p);return}
+ if(await resume())return;
+ home();
+})();
+</script>
+</body>
+</html>
