@@ -156,14 +156,18 @@ async function initCloud(){
   sub(cb){return D.onValue(ref(S.code),s=>cb(s.val()))},
   async remove(){await D.set(ref(S.code),null)}};
 }
-const norm=r=>{r.queue=r.queue||[];r.history=r.history||[];r.users=r.users||{};return r};
+const norm=r=>{r.admins=r.admins||{};r.queue=r.queue||[];r.history=r.history||[];r.users=r.users||{};return r};
 async function act(fn){let err=null;await backend.mutate(r=>{norm(r);err=fn(r)||null});if(err)toast(err);return err}
 
 /* ---------- กติกาห้อง ---------- */
 const isHost=(r,id)=>r.hostId===id;
+const isMod=(r,id)=>isHost(r,id)||!!(r.admins&&r.admins[id]);
+const limTxt=r=>r.limit>0?r.limit:'∞';
+const cdLeft=(r,id)=>{const u=r.users[id];if(!r.cooldown||!u||isMod(r,id))return 0;return Math.max(0,Math.ceil(((u.lastAdd||0)+r.cooldown*1000-Date.now())/1000))};
+const fmtCd=s=>s>=60&&s%60===0?(s/60)+' นาที':s+' วินาที';
 const nameOf=(r,id)=>(r.users[id]&&r.users[id].name)||'?';
-const canAdd=(r,id)=>{const u=r.users[id];return !!u&&!u.muted&&(r.addBy==='all'||isHost(r,id))};
-const canPlay=(r,id)=>r.playBy==='all'||isHost(r,id);
+const canAdd=(r,id)=>{const u=r.users[id];return !!u&&!u.muted&&(r.addBy==='all'||isMod(r,id))};
+const canPlay=(r,id)=>r.playBy==='all'||isMod(r,id);
 const mine=(r,id)=>r.queue.filter(q=>q.by===id).length;
 function ordered(r){
  if(r.order!=='rr')return [...r.queue].sort((a,b)=>(b.top?1:0)-(a.top?1:0));
@@ -223,7 +227,7 @@ function duration(){
  const r=S.R;if(!r||!r.now)return 0;
  if(isPlayer()&&ytReady&&unlocked&&curKey===r.now.n){try{const d=yt.getDuration();if(d>0)return d}catch{}}
  return r.now.dur||0}
-setInterval(()=>{const r=S.R;if(!r||!r.now)return;const d=duration(),e=elapsed();
+setInterval(()=>{const r=S.R;if(r&&S.tab==='search'&&$('sbn')){const b=bannerHTML(r);if($('sbn').innerHTML!==b)$('sbn').innerHTML=b}if(!r||!r.now)return;const d=duration(),e=elapsed();
  const t=$('pt');if(t)t.textContent=fmt(e);const pd=$('pd');if(pd&&d)pd.textContent=fmt(d);
  for(const id of ['sk','sk2']){const s=$(id);if(s&&!S.drag){s.max=Math.max(1,Math.floor(d));s.value=Math.floor(e);s.disabled=!(d&&canPlay(r,S.me))}}
  const ft=$('fst');if(ft)ft.textContent=fmt(e);const fd=$('fsd');if(fd)fd.textContent=d?fmt(d):'';const fp=$('fsplay');if(fp)fp.textContent=r.playing?'⏸':'▶'},500);
@@ -236,7 +240,8 @@ function home(){
  <div class="pad"><button class="btn" onclick="A.form('cloud')" ${ok?'':'disabled'}>+ สร้างห้อง (หลายเครื่อง สแกน QR)</button>
  ${ok?'':'<p class="hint">'+(CFG.firebase?'เชื่อมต่อ Firebase ไม่ได้: '+esc(initErr):'ยังไม่ได้ตั้งค่า Firebase ใน config.js (ค่า firebase ยังเป็น null หรืออยู่ในคอมเมนต์ //) จึงยังใช้โหมดหลายเครื่องไม่ได้')+'</p>'}
  <button class="btn ghost" style="margin-top:10px" onclick="A.form('local')">+ สร้างห้อง (เครื่องเดียว ส่งมือถือต่อกัน)</button>
- ${ok?'<div class="join"><input id="jc" maxlength="4" placeholder="รหัสห้อง"><button class="btn ghost sm" onclick="A.joinCode()">เข้าห้อง</button></div>':''}</div>`;
+ ${ok?'<div class="join"><input id="jc" maxlength="4" placeholder="รหัสห้อง"><button class="btn ghost sm" onclick="A.joinCode()">เข้าห้อง</button></div>':''}
+ ${(()=>{const L=LS.get('dew_rooms',[]);return L.length?'<div class="sec" style="padding-left:0"><b>ห้องของฉัน</b><span>ห้องที่เคยเข้า ยังอยู่ครบ</span></div>'+L.map(x=>`<div class="pl" style="padding:10px 0"><div class="ti" onclick="A.openRoom('${x.mode}','${esc(x.code)}')"><b>${esc(x.name||x.code)}</b><small>${x.mode==='local'?'เครื่องเดียว':'หลายเครื่อง · รหัส '+esc(x.code)}</small></div><button class="btn sm" onclick="A.openRoom('${x.mode}','${esc(x.code)}')">เข้า</button><button class="mini" onclick="A.forget('${x.mode}','${esc(x.code)}')">✕</button></div>`).join(''):''})()}</div>`;
 }
 function seg(id,opts){return `<div class="seg" id="${id}">${opts.map(([v,l],i)=>`<button type="button" class="${i?'':'on'}" data-v="${v}">${l}</button>`).join('')}</div>`}
 function form(mode){
@@ -248,7 +253,8 @@ function form(mode){
  <div class="field"><span>ใครเพิ่มเพลงได้</span>${seg('g_add',[['all','ทุกคน'],['host','เฉพาะโฮสต์']])}</div>
  <div class="field"><span>ใครกดฟัง / ข้ามเพลงได้</span>${seg('g_play',[['host','เฉพาะโฮสต์'],['all','ทุกคน']])}</div>
  <div class="field"><span>ลำดับคิว</span>${seg('g_ord',[['rr','สลับคนละเพลง'],['fifo','มาก่อนได้ก่อน']])}<div class="hint">สลับคนละเพลง: A, B, C, A, B, C… คนที่เพิ่มรัวๆ จะไม่แซงคนอื่น</div></div>
- <label class="field"><span>จำกัดเพลงในคิวต่อคน: <b id="lv">3</b></span><input type="range" id="f_lim" min="1" max="10" value="3" style="width:100%" oninput="document.getElementById('lv').textContent=this.value"></label>
+ <label class="field"><span>จำกัดเพลงในคิวต่อคน: <b id="lv">3</b></span><input type="range" id="f_lim" min="1" max="11" value="3" style="width:100%" oninput="document.getElementById('lv').textContent=this.value>=11?'ไม่จำกัด':this.value"></label>
+ <label class="field"><span>คูลดาวน์หลังเพิ่มเพลง (วินาที, 0 = ปิด)</span><input type="text" inputmode="numeric" id="f_cd" value="0"></label>
  ${mode==='cloud'?'<label class="field"><span>รหัสผ่านห้อง (ไม่บังคับ)</span><input type="password" id="f_pin" placeholder="เช่น 1234"></label>':''}
  <button class="btn" onclick="A.create('${mode}')" style="margin-top:8px">สร้างห้อง</button></div>`;
  document.querySelectorAll('.seg').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')});
@@ -282,16 +288,20 @@ function renderBody(){
  if(t==='lists'&&document.activeElement&&document.activeElement.id==='nl')return;
  $('body').innerHTML=t==='queue'?queueHTML(r):t==='lists'?listsHTML(r):t==='people'?peopleHTML(r):settingsHTML(r);
 }
+function bannerHTML(r){
+ const id=S.me;
+ if(!canAdd(r,id))return `<div class="banner">${r.users[id]&&r.users[id].muted?'โฮสต์ปิดสิทธิ์เพิ่มเพลงของคุณอยู่':'ห้องนี้ให้เฉพาะโฮสต์/แอดมินเพิ่มเพลง'}</div>`;
+ const c=cdLeft(r,id);return c>0?`<div class="banner">⏳ รออีก ${c} วินาทีจึงเพิ่มเพลงต่อได้</div>`:''}
 function renderRes(){
  const r=S.R,box=$('res');if(!box)return;
  const ok=canAdd(r,S.me);
- $('sbn').innerHTML=ok?'':`<div class="banner">${r.users[S.me]&&r.users[S.me].muted?'โฮสต์ปิดสิทธิ์เพิ่มเพลงของคุณอยู่':'ห้องนี้ให้เฉพาะโฮสต์เพิ่มเพลง'}</div>`;
+ $('sbn').innerHTML=bannerHTML(r);
  box.innerHTML=(S.rnote?`<div class="empty">${esc(S.rnote)}</div>`:'')+S.res.map((s,i)=>{const inQ=r.queue.some(q=>q.vid===s.vid)||(r.now&&r.now.vid===s.vid);
   return `<div class="item">${thumb(s.vid,'sm')}<div class="ti"><b>${esc(s.t)}</b><small>${esc(s.a)}</small></div><button class="mini" onclick="A.save(${i})">💾</button><button class="btn sm" ${inQ||!ok?'disabled':''} onclick="A.add(${i})">${inQ?'อยู่ในคิว':'+ เพิ่ม'}</button></div>`}).join('');
 }
 function queueHTML(r){
- const o=ordered(r),me=S.me,host=isHost(r,me);
- let h=`<div class="sec"><span><b>คิวถัดไป</b> · ${o.length} เพลง</span><span>${host?'โฮสต์ไม่จำกัด':`ของคุณ ${mine(r,me)}/${r.limit}`}</span></div>`;
+ const o=ordered(r),me=S.me,host=isMod(r,me);
+ let h=`<div class="sec"><span><b>คิวถัดไป</b> · ${o.length} เพลง</span><span>${host?'ไม่จำกัด (โฮสต์/แอดมิน)':`ของคุณ ${mine(r,me)}/${limTxt(r)}`}</span></div>`;
  if(!o.length)h+='<div class="empty">คิวว่าง 🎶<br>ไปแท็บ “ค้นหา” แล้วเพิ่มเพลงกันเลย</div>';
  h+=o.map((q,i)=>`<div class="item"><div class="n">${i+1}</div>${thumb(q.vid,'sm')}<div class="ti"><b>${esc(q.t)}</b><small>${esc(q.a)}<span class="by">${esc(nameOf(r,q.by))}</span>${q.top?'<span class="by" style="color:var(--ac2)">เพลงถัดไป</span>':''}</small></div>
  <div class="act"><button onclick="A.saveQ('${q.qid}')">💾</button>${canPlay(r,me)?`<button class="go" onclick="A.play('${q.qid}')">▶</button>`:''}${host&&i>0?`<button onclick="A.top('${q.qid}')">⤒</button>`:''}${(host||q.by===me)?`<button onclick="A.rm('${q.qid}')">✕</button>`:''}</div></div>`).join('');
@@ -299,21 +309,25 @@ function queueHTML(r){
  if(S.showHist)h+=[...r.history].reverse().map(q=>`<div class="item hist">${thumb(q.vid,'sm')}<div class="ti"><b>${esc(q.t)}</b><small>${esc(q.a)} · ${esc(nameOf(r,q.by))}${q.bad?' · เล่นไม่ได้':''}</small></div></div>`).join('');
  return h}
 function peopleHTML(r){
- const host=isHost(r,S.me);
- return `<div class="sec"><b>คนในห้อง</b><span>${Object.keys(r.users).length} คน</span></div>`+Object.entries(r.users).map(([id,p])=>`<div class="mem">${avatar(p.name)}<div class="ti"><b>${esc(p.name)} ${isHost(r,id)?'<span class="by">โฮสต์</span>':''}${p.muted?'<span class="by" style="color:var(--bad)">ถูกปิดสิทธิ์</span>':''}</b><small>${isHost(r,id)?'':`คิว ${mine(r,id)}/${r.limit}`}</small></div>${host&&!isHost(r,id)?`<button class="btn ghost sm" onclick="A.mute('${id}')">${p.muted?'เปิดสิทธิ์':'ปิดสิทธิ์เพิ่ม'}</button>`:''}</div>`).join('')+'<p class="note">โฮสต์ปิดสิทธิ์เพิ่มเพลงของคนที่กดมั่วได้ทีละคน</p>'}
+ const host=isHost(r,S.me),mod=isMod(r,S.me);
+ return `<div class="sec"><b>คนในห้อง</b><span>${Object.keys(r.users).length} คน</span></div>`+Object.entries(r.users).map(([id,p])=>`<div class="mem">${avatar(p.name)}<div class="ti"><b>${esc(p.name)} ${isHost(r,id)?'<span class="by">โฮสต์</span>':''}${r.admins[id]?'<span class="by" style="color:var(--ac2)">แอดมิน</span>':''}${p.muted?'<span class="by" style="color:var(--bad)">ถูกปิดสิทธิ์</span>':''}</b><small>${isMod(r,id)?'ไม่จำกัด':`คิว ${mine(r,id)}/${limTxt(r)}`}</small></div><div class="act">${host&&!isHost(r,id)?`<button style="width:auto;padding:0 10px;font-size:12px" onclick="A.admin('${id}')">${r.admins[id]?'ถอดแอดมิน':'ตั้งแอดมิน'}</button>`:''}${mod&&!isMod(r,id)?`<button style="width:auto;padding:0 10px;font-size:12px" onclick="A.mute('${id}')">${p.muted?'เปิดสิทธิ์':'ปิดสิทธิ์'}</button>`:''}</div></div>`).join('')+'<p class="note">โฮสต์ตั้งแอดมินได้ แอดมินคุมเพลง ข้ามเพลง ลบเพลง ปิดสิทธิ์คน และแก้ตั้งค่าห้องได้ ยกเว้นปิดห้องกับตั้งแอดมิน</p>'}
 function settingsHTML(r){
- const host=isHost(r,S.me),dis=host?'':'style="opacity:.5;pointer-events:none"';
+ const host=isHost(r,S.me),mod=isMod(r,S.me),dis=mod?'':'style="opacity:.5;pointer-events:none"';
  const sg=(k,o)=>`<div class="seg" ${dis}>${o.map(([v,l])=>`<button class="${r[k]===v?'on':''}" onclick="A.set('${k}','${v}')">${l}</button>`).join('')}</div>`;
- return `<div class="pad">${host?'':'<div class="banner" style="margin:0 0 6px">เฉพาะโฮสต์เท่านั้นที่แก้ตั้งค่าได้</div>'}
- <div class="field"><span>ใครเพิ่มเพลงได้</span>${sg('addBy',[['all','ทุกคน'],['host','เฉพาะโฮสต์']])}</div>
- <div class="field"><span>ใครกดฟัง / ข้ามเพลงได้</span>${sg('playBy',[['host','เฉพาะโฮสต์'],['all','ทุกคน']])}</div>
+ const cds=[[0,'ปิด'],[30,'30 วิ'],[60,'1 นาที'],[180,'3 นาที'],[300,'5 นาที']];
+ return `<div class="pad">${mod?'':'<div class="banner" style="margin:0 0 6px">เฉพาะโฮสต์และแอดมินที่แก้ตั้งค่าได้</div>'}
+ <div class="field"><span>ใครเพิ่มเพลงได้</span>${sg('addBy',[['all','ทุกคน'],['host','เฉพาะโฮสต์/แอดมิน']])}</div>
+ <div class="field"><span>ใครกดฟัง / ข้ามเพลงได้</span>${sg('playBy',[['host','เฉพาะโฮสต์/แอดมิน'],['all','ทุกคน']])}</div>
  <div class="field"><span>ลำดับคิว</span>${sg('order',[['rr','สลับคนละเพลง'],['fifo','มาก่อนได้ก่อน']])}</div>
- <label class="field"><span>จำกัดเพลงต่อคน: <b>${r.limit}</b></span><input type="range" min="1" max="10" value="${r.limit}" ${host?'':'disabled'} style="width:100%" onchange="A.limit(this.value)"></label>
+ <label class="field"><span>จำกัดเพลงต่อคน: <b>${r.limit>0?r.limit:'ไม่จำกัด'}</b></span><input type="range" min="1" max="11" value="${r.limit>0?r.limit:11}" ${mod?'':'disabled'} style="width:100%" onchange="A.limit(this.value)"><div class="hint">เลื่อนสุดขวา = ไม่จำกัด</div></label>
+ <div class="field"><span>คูลดาวน์หลังเพิ่มเพลง: <b>${r.cooldown>0?fmtCd(r.cooldown):'ปิด'}</b></span><div class="seg" ${dis}>${cds.map(([v,l])=>`<button class="${(r.cooldown||0)===v?'on':''}" onclick="A.cooldown(${v})">${l}</button>`).join('')}</div>
+ <div class="join" style="margin-top:8px"><input type="text" inputmode="numeric" id="cdc" placeholder="กำหนดเอง (วินาที)" ${mod?'':'disabled'} style="text-transform:none;letter-spacing:0"><button class="btn ghost sm" ${mod?'':'disabled'} onclick="A.cooldown(document.getElementById('cdc').value)">ตั้งค่า</button></div>
+ <div class="hint">เพิ่มเพลงแล้วต้องรอตามเวลานี้ก่อนเพิ่มอีก โฮสต์และแอดมินไม่ติดคูลดาวน์</div></div>
  ${S.mode==='cloud'&&host?`<div class="field sw"><span style="margin:0;color:var(--tx)">เครื่องนี้เป็นเครื่องเล่นเสียง</span><button class="tog ${S.playerOn?'on':''}" onclick="A.player()"></button></div>`:''}
  ${S.mode==='cloud'?'<button class="btn ghost" onclick="A.share()">แสดง QR ห้อง</button>':''}
- ${host?'<button class="btn ghost" style="margin-top:8px" onclick="A.clear()">ล้างคิวทั้งหมด</button><button class="btn ghost" style="margin-top:8px;color:var(--bad)" onclick="A.close()">ปิดห้อง (ลบห้อง)</button>':''}
- <button class="btn ghost" style="margin-top:8px" onclick="A.leave()">ออกจากห้อง</button></div>`}
-
+ ${mod?'<button class="btn ghost" style="margin-top:8px" onclick="A.clear()">ล้างคิวทั้งหมด</button>':''}
+ ${host?'<button class="btn ghost" style="margin-top:8px;color:var(--bad)" onclick="A.close()">ปิดห้อง (ลบห้องถาวร)</button>':''}
+ <button class="btn ghost" style="margin-top:8px" onclick="A.leave()">ออกจากห้อง (ห้องยังอยู่)</button></div>`}
 /* ---------- เพลย์ลิสต์ส่วนตัว (เก็บถาวรในเบราว์เซอร์ของเครื่องนี้) ---------- */
 const persist=()=>LS.set('dew_lists',S.lists);
 function listsHTML(r){
@@ -335,10 +349,11 @@ async function addSongs(songs){
  let n=0;
  const e=await act(r=>{n=0;const id=S.me;
   if(!canAdd(r,id))return r.users[id]&&r.users[id].muted?'โฮสต์ปิดสิทธิ์เพิ่มเพลงของคุณอยู่':'ห้องนี้ให้เฉพาะโฮสต์เพิ่มเพลง';
+  const cl=cdLeft(r,id);if(cl>0)return 'รออีก '+cl+' วินาที ก่อนเพิ่มเพลงถัดไป';
   for(const s of songs){
    if(r.queue.some(q=>q.vid===s.vid)||(r.now&&r.now.vid===s.vid))continue;
-   if(!isHost(r,id)&&mine(r,id)>=r.limit)break;
-   r.queue.push({qid:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),vid:s.vid,t:s.t,a:s.a,by:id,top:false});n++}
+   if(!isMod(r,id)&&r.limit>0&&mine(r,id)>=r.limit)break;
+   r.queue.push({qid:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),vid:s.vid,t:s.t,a:s.a,by:id,top:false});n++;if(r.cooldown&&!isMod(r,id)){r.users[id].lastAdd=Date.now();break}}
   if(!r.now&&n)advance(r);
   if(!n)return 'ไม่มีเพลงที่เพิ่มได้ (ซ้ำกับในคิว หรือครบโควตาแล้ว)'});
  if(!e)toast('เพิ่ม '+n+' เพลงเข้าคิวแล้ว')}
@@ -347,22 +362,27 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 /* ---------- เข้าห้อง ---------- */
 let cloudBE=null;
 function onRoom(r){
- if(!r){if(S.R)toast('ห้องถูกปิดแล้ว');LS.del('dew_last');S.R=null;S.mode=null;home();return}
+ if(!r){if(S.R)toast('ห้องถูกปิดแล้ว');forgetRoom(S.mode,S.code);LS.del('dew_last');S.R=null;S.mode=null;home();return}
  norm(r);const p=S.R&&S.R.now,c=r.now;
  if(!p||!c||p.pos!==c.pos||p.n!==c.n||S.R.playing!==r.playing)S.posRecv=Date.now();
- S.R=r;
+ S.R=r;saveMeta(r);
  if(S.mode==='local'){S.me=LS.get('dew_localme',r.hostId);if(!r.users[S.me])S.me=r.hostId}
  renderRoom();
  if(isPlayer())loadYT();
  syncPlayer();
 }
+function saveMeta(r){
+ let L=LS.get('dew_rooms',[]);const i=L.findIndex(x=>x.mode===S.mode&&x.code===S.code);
+ if(i<0)L.unshift({mode:S.mode,code:S.code,name:r.name});else if(L[i].name!==r.name)L[i].name=r.name;else return;
+ LS.set('dew_rooms',L.slice(0,8))}
+function forgetRoom(mode,code){LS.set('dew_rooms',LS.get('dew_rooms',[]).filter(x=>!(x.mode===mode&&x.code===code)))}
 function enter(){LS.set('dew_last',{mode:S.mode,code:S.code});S.bodyTab=null;if(unsub)unsub();unsub=backend.sub(onRoom)}
 async function joinFlow(code){
  S.mode='cloud';S.code=code;backend=cloudBE;
  const r=await cloudBE.get(code);
  if(!r){toast('ไม่พบห้อง '+code);S.mode=null;home();return}
  const name=LS.get('dew_name','');
- if(r.users&&r.users[uid]&&!r.pin){enter();return}
+ if(r.users&&r.users[uid]){enter();return}
  $('room').hidden=true;$('screen').hidden=false;
  $('screen').innerHTML=`<div class="hero"><div class="logo">🎧</div><h1>${esc(r.name)}</h1><p>เข้าห้อง ${esc(code)}</p></div><div class="pad"><label class="field"><span>ชื่อเล่นของคุณ</span><input type="text" id="j_name" value="${esc(name)}"></label>${r.pin?'<label class="field"><span>รหัสผ่านห้อง</span><input type="password" id="j_pin"></label>':''}<button class="btn" onclick="A.join('${esc(code)}')">เข้าห้อง</button></div>`;
 }
@@ -393,13 +413,15 @@ const A=window.A={
  rmSong(id,i){const L=S.lists.find(x=>x.id===id);if(!L)return;L.songs.splice(i,1);persist();renderBody()},
  addOne(id,i){const L=S.lists.find(x=>x.id===id);if(L&&L.songs[i])addSongs([L.songs[i]])},
  addAll(id){const L=S.lists.find(x=>x.id===id);if(L)addSongs(L.songs)},
+ async openRoom(mode,code){if(mode==='local'){if(!localBE.load()){forgetRoom('local','LOCAL');toast('ห้องนี้ถูกลบแล้ว');return home()}S.mode='local';S.code='LOCAL';backend=localBE;enter()}else if(cloudBE)joinFlow(code)},
+ forget(mode,code){forgetRoom(mode,code);home()},
  home,form,tab(k){S.tab=k;renderRoom();window.scrollTo(0,0)},
  hist(){S.showHist=!S.showHist;renderBody()},
  who(id){S.me=id;LS.set('dew_localme',id);S.bodyTab=null;renderRoom()},
  unlock(){unlocked=true;$('unlock').style.display='none';keepAwake();loadYT();syncPlayer()},
  async create(mode){
   const g=id=>document.querySelector('#'+id+' .on').dataset.v;
-  const room={name:$('f_name').value.trim()||'ห้องของเรา',addBy:g('g_add'),playBy:g('g_play'),order:g('g_ord'),limit:+$('f_lim').value,pin:'',queue:[],history:[],now:null,playing:false,n:0,created:Date.now()};
+  const room={name:$('f_name').value.trim()||'ห้องของเรา',addBy:g('g_add'),playBy:g('g_play'),order:g('g_ord'),limit:(+$('f_lim').value>=11?0:+$('f_lim').value),cooldown:Math.max(0,Math.floor(+($('f_cd')&&$('f_cd').value))||0),admins:{},pin:'',queue:[],history:[],now:null,playing:false,n:0,created:Date.now()};
   if(mode==='local'){
    const names=[...new Set($('f_names').value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean))];
    if(!names.length)return toast('ใส่ชื่ออย่างน้อย 1 คน');
@@ -448,21 +470,25 @@ const A=window.A={
   const e=await act(r=>{const id=S.me;
    if(!canAdd(r,id))return r.users[id]&&r.users[id].muted?'โฮสต์ปิดสิทธิ์เพิ่มเพลงของคุณอยู่':'ห้องนี้ให้เฉพาะโฮสต์เพิ่มเพลง';
    if(r.queue.some(q=>q.vid===s.vid)||(r.now&&r.now.vid===s.vid))return 'เพลงนี้อยู่ในคิวแล้ว';
-   if(!isHost(r,id)&&mine(r,id)>=r.limit)return 'คุณเพิ่มครบ '+r.limit+' เพลงแล้ว รอเพลงของคุณถูกเล่นก่อน';
+   if(!isMod(r,id)&&r.limit>0&&mine(r,id)>=r.limit)return 'คุณเพิ่มครบ '+r.limit+' เพลงแล้ว รอเพลงของคุณถูกเล่นก่อน';
+   const cl=cdLeft(r,id);if(cl>0)return 'รออีก '+cl+' วินาที ก่อนเพิ่มเพลงถัดไป';
    r.queue.push({qid:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),vid:s.vid,t:s.t,a:s.a,by:id,top:false});
+   if(r.cooldown&&!isMod(r,id))r.users[id].lastAdd=Date.now();
    if(!r.now)advance(r)});
   if(!e)toast('เพิ่มแล้ว: '+s.t)},
  play(qid){act(r=>{if(!canPlay(r,S.me))return 'ห้องนี้ให้เฉพาะโฮสต์กดฟัง';const q=r.queue.find(x=>x.qid===qid);if(!q)return;r.queue.forEach(x=>x.top=false);q.top=true;advance(r)})},
- rm(qid){act(r=>{const q=r.queue.find(x=>x.qid===qid);if(!q)return;if(q.by!==S.me&&!isHost(r,S.me))return 'ลบได้เฉพาะเพลงของตัวเอง';r.queue=r.queue.filter(x=>x.qid!==qid)})},
- top(qid){act(r=>{if(!isHost(r,S.me))return;const q=r.queue.find(x=>x.qid===qid);if(!q)return;r.queue.forEach(x=>x.top=false);q.top=true})},
+ rm(qid){act(r=>{const q=r.queue.find(x=>x.qid===qid);if(!q)return;if(q.by!==S.me&&!isMod(r,S.me))return 'ลบได้เฉพาะเพลงของตัวเอง';r.queue=r.queue.filter(x=>x.qid!==qid)})},
+ top(qid){act(r=>{if(!isMod(r,S.me))return;const q=r.queue.find(x=>x.qid===qid);if(!q)return;r.queue.forEach(x=>x.top=false);q.top=true})},
  toggle(){act(r=>{if(!canPlay(r,S.me))return 'ห้องนี้ให้เฉพาะโฮสต์กดฟัง';if(r.now)r.playing=!r.playing})},
  skip(){act(r=>{if(!canPlay(r,S.me))return 'ห้องนี้ให้เฉพาะโฮสต์กดฟัง';advance(r)})},
- mute(id){act(r=>{if(!isHost(r,S.me)||!r.users[id])return;r.users[id].muted=!r.users[id].muted})},
- set(k,v){act(r=>{if(!isHost(r,S.me))return;r[k]=v})},
- limit(v){act(r=>{if(!isHost(r,S.me))return;r.limit=+v})},
- clear(){act(r=>{if(!isHost(r,S.me))return;r.queue=[]})},
+ mute(id){act(r=>{if(!isMod(r,S.me)||!r.users[id]||isMod(r,id))return;r.users[id].muted=!r.users[id].muted})},
+ set(k,v){act(r=>{if(!isMod(r,S.me))return;r[k]=v})},
+ cooldown(v){act(r=>{if(!isMod(r,S.me))return;r.cooldown=Math.max(0,Math.min(86400,Math.floor(+v)||0))})},
+ admin(id){act(r=>{if(!isHost(r,S.me)||!r.users[id]||isHost(r,id))return;if(r.admins[id])delete r.admins[id];else r.admins[id]=true})},
+ limit(v){act(r=>{if(!isMod(r,S.me))return;r.limit=(+v>=11?0:+v)})},
+ clear(){act(r=>{if(!isMod(r,S.me))return;r.queue=[]})},
  player(){S.playerOn=!S.playerOn;LS.set('dew_playeron',S.playerOn);if(!S.playerOn&&yt&&ytReady){try{yt.pauseVideo()}catch{}}renderRoom();if(S.playerOn){loadYT();syncPlayer()}},
- async close(){if(!confirm('ปิดห้องและลบคิวทั้งหมด?'))return;await backend.remove();LS.del('dew_last');location.href=location.pathname},
+ async close(){if(!confirm('ปิดห้องและลบคิวทั้งหมด?'))return;await backend.remove();forgetRoom(S.mode,S.code);LS.del('dew_last');location.href=location.pathname},
  leave(){if(unsub)unsub();LS.del('dew_last');location.href=location.pathname}
 };
 
