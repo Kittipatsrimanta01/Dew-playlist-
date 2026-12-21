@@ -12,7 +12,7 @@ body{font-family:Prompt,system-ui,sans-serif;background:var(--bg);color:var(--tx
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 input,select{font:inherit;color:var(--tx)}
 #app{width:100%;max-width:480px;min-height:100vh;position:relative;padding-bottom:84px}
-#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#fff;color:#08122e;padding:10px 16px;border-radius:999px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#fff;color:#08122e;padding:10px 16px;border-radius:999px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;z-index:70;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 .pad{padding:16px}
 .btn{background:linear-gradient(135deg,var(--ac),#2f7bff);color:#041029;font-weight:600;padding:12px 18px;border-radius:14px;width:100%}
@@ -91,6 +91,15 @@ input,select{font:inherit;color:var(--tx)}
 .qr{background:#fff;padding:10px;border-radius:14px;margin:12px auto;width:200px;height:200px}
 .qr svg{width:100%;height:100%;display:block}
 .code{font-size:34px;font-weight:700;letter-spacing:6px;color:var(--ac)}
+.sk{width:100%;margin:10px 0 2px;accent-color:var(--ac)}
+#fsbar{display:none}
+#ytwrap.fs{position:fixed;inset:0;z-index:60;margin:0;border-radius:0;aspect-ratio:auto;width:100%;height:100%}
+#ytwrap.fs #fsbar{display:flex;position:absolute;left:0;right:0;bottom:0;padding:14px 16px;background:linear-gradient(transparent,#000d);align-items:center;gap:10px;z-index:4}
+#fsbar button{width:40px;height:40px;border-radius:50%;background:#ffffff22;font-size:16px;flex:none}
+#fsbar span{font-size:12px;color:#fff;flex:none}
+#fsbar input.sk{margin:0;flex:1;min-width:0}
+.pl{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid #0f2149;cursor:pointer}
+.mini{width:34px;height:34px;border-radius:10px;background:var(--card2);font-size:14px;flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -101,6 +110,7 @@ input,select{font:inherit;color:var(--tx)}
   <div class="top" id="top"></div>
   <div id="demo"></div>
   <div class="ytbox" id="ytwrap" hidden><div id="yt"></div>
+   <div id="fsbar"><button id="fsplay" onclick="A.toggle()">⏸</button><span id="fst">0:00</span><input type="range" class="sk" id="sk2" min="0" max="1" step="1" value="0" oninput="A.dragging(true)" onchange="A.seek(this.value)"><span id="fsd">0:00</span><button onclick="A.skip()">⏭</button><button onclick="A.fs(false)">✕</button></div>
    <div id="unlock"><div><button class="btn" onclick="A.unlock()">🔊 แตะเพื่อเริ่มเปิดเสียง</button><p>เครื่องนี้คือเครื่องเล่นเสียง ต้องแตะครั้งเดียวก่อนเบราว์เซอร์จะยอมเล่น</p></div></div></div>
   <div id="nowc"></div>
   <div id="body"></div>
@@ -110,7 +120,7 @@ input,select{font:inherit;color:var(--tx)}
 <div id="toast"></div>
 <div id="modal"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script src="config.js"></script>
+<script>document.write('<script src="config.js?t='+Date.now()+'"><\/script>')</script>
 <script type="module">
 const CFG=window.DEW_CONFIG||{};
 const $=id=>document.getElementById(id);
@@ -120,8 +130,8 @@ const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;retu
 const dec=s=>{const t=document.createElement('textarea');t.innerHTML=s;return t.value};
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
 let uid=LS.get('dew_uid',null);if(!uid){uid='u'+Math.random().toString(36).slice(2,9);LS.set('dew_uid',uid)}
-const S={mode:null,code:null,R:null,tab:'queue',me:uid,playerOn:LS.get('dew_playeron',true),showHist:false,posRecv:0,rnote:'',res:[],bodyTab:null};
-let backend=null,unsub=null;
+const S={mode:null,code:null,R:null,tab:'queue',me:uid,playerOn:LS.get('dew_playeron',true),showHist:false,posRecv:0,rnote:'',res:[],bodyTab:null,fs:false,drag:false,lists:LS.get('dew_lists',[]),openList:null,pend:null};
+let backend=null,unsub=null,initErr='';
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)}
 
 /* ---------- ที่เก็บคิว: เครื่องเดียว (localStorage) ---------- */
@@ -169,7 +179,7 @@ const thumb=(vid,c='')=>`<img class="th ${c}" loading="lazy" src="https://i.ytim
 const avatar=n=>`<div class="th sm av" style="background:hsl(${hue(n)} 60% 40%)">${esc([...String(n)][0]||'?')}</div>`;
 
 /* ---------- ตัวเล่น YouTube (ทำงานเฉพาะเครื่องเล่นเสียง) ---------- */
-let yt=null,ytReady=false,ytLoading=false,curKey=null,unlocked=false;
+let yt=null,ytReady=false,ytLoading=false,curKey=null,unlocked=false,lastSeek=null;
 const isPlayer=()=>S.mode==='local'||!!(S.R&&isHost(S.R,S.me)&&S.playerOn);
 function loadYT(){
  if(yt||ytLoading)return;ytLoading=true;
@@ -181,12 +191,14 @@ function syncPlayer(){
  if(!isPlayer()||!ytReady||!unlocked||!S.R)return;
  const r=S.R;
  if(!r.now){curKey=null;try{yt.stopVideo()}catch{}return}
- if(curKey!==r.now.n){curKey=r.now.n;yt.loadVideoById(r.now.vid,r.now.pos>3?r.now.pos:0)}
+ if(curKey!==r.now.n){curKey=r.now.n;yt.loadVideoById(r.now.vid,r.now.pos>3?r.now.pos:0);lastSeek=r.now.seek?r.now.seek.id:null}
+ else if(r.now.seek&&r.now.seek.id!==lastSeek){lastSeek=r.now.seek.id;try{yt.seekTo(r.now.seek.to,true)}catch{}}
  let st=-1;try{st=yt.getPlayerState()}catch{}
  if(r.playing&&st!==1&&st!==3)yt.playVideo();
  if(!r.playing&&st===1)yt.pauseVideo();
 }
 function onYT(e){
+ if(e.data===1&&isPlayer()&&S.R&&S.R.now&&S.R.now.n===curKey&&!S.R.now.dur){const k=curKey,p=yt.getCurrentTime(),d=yt.getDuration();act(r=>{if(r.now&&r.now.n===k){r.now.pos=p;r.now.dur=d}})}
  if(e.data===0&&isPlayer()&&S.R&&S.R.now&&S.R.now.n===curKey){const k=curKey;act(r=>{if(r.now&&r.now.n===k)advance(r)})}
 }
 function onYTErr(){
@@ -211,7 +223,10 @@ function duration(){
  const r=S.R;if(!r||!r.now)return 0;
  if(isPlayer()&&ytReady&&unlocked&&curKey===r.now.n){try{const d=yt.getDuration();if(d>0)return d}catch{}}
  return r.now.dur||0}
-setInterval(()=>{const b=$('pb'),t=$('pt');if(!b||!S.R||!S.R.now)return;const d=duration(),e=elapsed();b.style.width=d?Math.min(100,e/d*100)+'%':'0%';t.textContent=fmt(e);const pd=$('pd');if(pd&&d)pd.textContent=fmt(d)},500);
+setInterval(()=>{const r=S.R;if(!r||!r.now)return;const d=duration(),e=elapsed();
+ const t=$('pt');if(t)t.textContent=fmt(e);const pd=$('pd');if(pd&&d)pd.textContent=fmt(d);
+ for(const id of ['sk','sk2']){const s=$(id);if(s&&!S.drag){s.max=Math.max(1,Math.floor(d));s.value=Math.floor(e);s.disabled=!(d&&canPlay(r,S.me))}}
+ const ft=$('fst');if(ft)ft.textContent=fmt(e);const fd=$('fsd');if(fd)fd.textContent=d?fmt(d):'';const fp=$('fsplay');if(fp)fp.textContent=r.playing?'⏸':'▶'},500);
 
 /* ---------- วาดหน้าจอ ---------- */
 function home(){
@@ -219,7 +234,7 @@ function home(){
  const ok=!!cloudBE;
  $('screen').innerHTML=`<div class="hero"><div class="logo">🎧</div><h1>Dew playlist <span class="beta">Beta 1.0</span></h1><p>คิวเพลงกลางวง ใครเพิ่มก่อนได้ฟังก่อน<br>ไม่ต้องเถียงกันอีกว่าเพลงใครมาก่อนมาหลัง</p></div>
  <div class="pad"><button class="btn" onclick="A.form('cloud')" ${ok?'':'disabled'}>+ สร้างห้อง (หลายเครื่อง สแกน QR)</button>
- ${ok?'':'<p class="hint">ยังไม่ได้ตั้งค่า Firebase ใน config.js จึงยังใช้โหมดหลายเครื่องไม่ได้</p>'}
+ ${ok?'':'<p class="hint">'+(CFG.firebase?'เชื่อมต่อ Firebase ไม่ได้: '+esc(initErr):'ยังไม่ได้ตั้งค่า Firebase ใน config.js (ค่า firebase ยังเป็น null หรืออยู่ในคอมเมนต์ //) จึงยังใช้โหมดหลายเครื่องไม่ได้')+'</p>'}
  <button class="btn ghost" style="margin-top:10px" onclick="A.form('local')">+ สร้างห้อง (เครื่องเดียว ส่งมือถือต่อกัน)</button>
  ${ok?'<div class="join"><input id="jc" maxlength="4" placeholder="รหัสห้อง"><button class="btn ghost sm" onclick="A.joinCode()">เข้าห้อง</button></div>':''}</div>`;
 }
@@ -245,16 +260,18 @@ function renderRoom(){
  $('top').innerHTML=`<div><h2>${esc(r.name)}</h2><small><span class="dot"></span>${Object.keys(r.users).length} คนในห้อง${S.mode==='cloud'?' · รหัส '+esc(r.code):' · โหมดเครื่องเดียว'}</small></div>${S.mode==='cloud'?'<button class="btn ghost sm" onclick="A.share()">QR / แชร์</button>':''}`;
  $('demo').innerHTML=S.mode==='local'?`<div class="demo">📱 ตอนนี้คนถือมือถือ: <select onchange="A.who(this.value)">${Object.entries(r.users).map(([id,u])=>`<option value="${id}" ${id===S.me?'selected':''}>${esc(u.name)}${isHost(r,id)?' (โฮสต์)':''}</option>`).join('')}</select></div>`:'';
  renderNow();renderBody();
- $('nav').innerHTML=[['queue','🎵','คิว',r.queue.length],['search','🔍','ค้นหา',0],['people','👥','คนในห้อง',0],['set','⚙️','ตั้งค่า',0]].map(([k,i,l,n])=>`<button class="${S.tab===k?'on':''}" onclick="A.tab('${k}')"><span>${i}</span>${l}${n?`<em>${n}</em>`:''}</button>`).join('');
+ $('nav').innerHTML=[['queue','🎵','คิว',r.queue.length],['search','🔍','ค้นหา',0],['lists','📚','เพลย์ลิสต์',0],['people','👥','คนในห้อง',0],['set','⚙️','ตั้งค่า',0]].map(([k,i,l,n])=>`<button class="${S.tab===k?'on':''}" onclick="A.tab('${k}')"><span>${i}</span>${l}${n?`<em>${n}</em>`:''}</button>`).join('');
 }
 function renderNow(){
  const r=S.R,n=r.now,cp=canPlay(r,S.me);
+ if(S.drag&&$('sk'))return;
  if(!n){$('nowc').innerHTML='<div class="now"><div class="lbl"><span>กำลังเล่น</span><span>ว่าง</span></div><div class="empty" style="padding:14px">ยังไม่มีเพลง เพิ่มเพลงเข้าคิวได้เลย</div></div>';return}
  const d=duration();
  $('nowc').innerHTML=`<div class="now"><div class="lbl"><span>${r.playing?'▶ กำลังเล่น':'⏸ หยุดชั่วคราว'}${isPlayer()?'':' · เสียงออกที่เครื่องโฮสต์'}</span><span>เพิ่มโดย ${esc(nameOf(r,n.by))}</span></div>
  <div class="row">${thumb(n.vid)}<div class="ti"><b>${esc(n.t)}</b><small>${esc(n.a)}</small></div></div>
- <div class="bar"><i id="pb" style="width:${d?Math.min(100,elapsed()/d*100):0}%"></i></div><div class="times"><span id="pt">${fmt(elapsed())}</span><span id="pd">${d?fmt(d):''}</span></div>
- <div class="ctl"><button class="main" onclick="A.toggle()" ${cp?'':'disabled'}>${r.playing?'⏸':'▶'}</button><button onclick="A.skip()" ${cp?'':'disabled'}>⏭</button></div>
+ <input type="range" class="sk" id="sk" min="0" max="${Math.max(1,Math.floor(d))}" step="1" value="${Math.floor(elapsed())}" ${cp&&d?'':'disabled'} oninput="A.dragging(true)" onchange="A.seek(this.value)">
+ <div class="times"><span id="pt">${fmt(elapsed())}</span><span id="pd">${d?fmt(d):''}</span></div>
+ <div class="ctl"><button class="main" onclick="A.toggle()" ${cp?'':'disabled'}>${r.playing?'⏸':'▶'}</button><button onclick="A.skip()" ${cp?'':'disabled'}>⏭</button>${isPlayer()?'<button onclick="A.fs(true)" title="เต็มจอ">⛶</button>':''}<button onclick="A.save(\'now\')" title="บันทึกลงเพลย์ลิสต์">💾</button></div>
  ${cp?'':'<p class="hint" style="text-align:center">ห้องนี้ให้เฉพาะโฮสต์กดฟัง</p>'}</div>`}
 function renderBody(){
  const r=S.R,t=S.tab;
@@ -262,21 +279,22 @@ function renderBody(){
   if(S.bodyTab!=='search'){S.bodyTab='search';$('body').innerHTML=`<div id="sbn"></div><div class="search"><form onsubmit="A.search(event)"><input id="qs" placeholder="ค้นชื่อเพลง หรือวางลิงก์ YouTube" enterkeyhint="search" value="${esc(S.q||'')}"><button class="btn sm" style="flex:none">ค้นหา</button></form></div><div id="res"></div><p class="note">กดปุ่มค้นหาหรือ Enter เพื่อค้น (แต่ละครั้งกินโควตา YouTube API ฟรี ประมาณ 100 ครั้งต่อวัน) การวางลิงก์ไม่กินโควตา</p>`}
   renderRes();return}
  S.bodyTab=t;
- $('body').innerHTML=t==='queue'?queueHTML(r):t==='people'?peopleHTML(r):settingsHTML(r);
+ if(t==='lists'&&document.activeElement&&document.activeElement.id==='nl')return;
+ $('body').innerHTML=t==='queue'?queueHTML(r):t==='lists'?listsHTML(r):t==='people'?peopleHTML(r):settingsHTML(r);
 }
 function renderRes(){
  const r=S.R,box=$('res');if(!box)return;
  const ok=canAdd(r,S.me);
  $('sbn').innerHTML=ok?'':`<div class="banner">${r.users[S.me]&&r.users[S.me].muted?'โฮสต์ปิดสิทธิ์เพิ่มเพลงของคุณอยู่':'ห้องนี้ให้เฉพาะโฮสต์เพิ่มเพลง'}</div>`;
  box.innerHTML=(S.rnote?`<div class="empty">${esc(S.rnote)}</div>`:'')+S.res.map((s,i)=>{const inQ=r.queue.some(q=>q.vid===s.vid)||(r.now&&r.now.vid===s.vid);
-  return `<div class="item">${thumb(s.vid,'sm')}<div class="ti"><b>${esc(s.t)}</b><small>${esc(s.a)}</small></div><button class="btn sm" ${inQ||!ok?'disabled':''} onclick="A.add(${i})">${inQ?'อยู่ในคิว':'+ เพิ่ม'}</button></div>`}).join('');
+  return `<div class="item">${thumb(s.vid,'sm')}<div class="ti"><b>${esc(s.t)}</b><small>${esc(s.a)}</small></div><button class="mini" onclick="A.save(${i})">💾</button><button class="btn sm" ${inQ||!ok?'disabled':''} onclick="A.add(${i})">${inQ?'อยู่ในคิว':'+ เพิ่ม'}</button></div>`}).join('');
 }
 function queueHTML(r){
  const o=ordered(r),me=S.me,host=isHost(r,me);
  let h=`<div class="sec"><span><b>คิวถัดไป</b> · ${o.length} เพลง</span><span>${host?'โฮสต์ไม่จำกัด':`ของคุณ ${mine(r,me)}/${r.limit}`}</span></div>`;
  if(!o.length)h+='<div class="empty">คิวว่าง 🎶<br>ไปแท็บ “ค้นหา” แล้วเพิ่มเพลงกันเลย</div>';
  h+=o.map((q,i)=>`<div class="item"><div class="n">${i+1}</div>${thumb(q.vid,'sm')}<div class="ti"><b>${esc(q.t)}</b><small>${esc(q.a)}<span class="by">${esc(nameOf(r,q.by))}</span>${q.top?'<span class="by" style="color:var(--ac2)">เพลงถัดไป</span>':''}</small></div>
- <div class="act">${canPlay(r,me)?`<button class="go" onclick="A.play('${q.qid}')">▶</button>`:''}${host&&i>0?`<button onclick="A.top('${q.qid}')">⤒</button>`:''}${(host||q.by===me)?`<button onclick="A.rm('${q.qid}')">✕</button>`:''}</div></div>`).join('');
+ <div class="act"><button onclick="A.saveQ('${q.qid}')">💾</button>${canPlay(r,me)?`<button class="go" onclick="A.play('${q.qid}')">▶</button>`:''}${host&&i>0?`<button onclick="A.top('${q.qid}')">⤒</button>`:''}${(host||q.by===me)?`<button onclick="A.rm('${q.qid}')">✕</button>`:''}</div></div>`).join('');
  h+=`<div class="sec"><button onclick="A.hist()" style="color:var(--mut)">${S.showHist?'▾':'▸'} เล่นไปแล้ว (${r.history.length})</button></div>`;
  if(S.showHist)h+=[...r.history].reverse().map(q=>`<div class="item hist">${thumb(q.vid,'sm')}<div class="ti"><b>${esc(q.t)}</b><small>${esc(q.a)} · ${esc(nameOf(r,q.by))}${q.bad?' · เล่นไม่ได้':''}</small></div></div>`).join('');
  return h}
@@ -295,6 +313,36 @@ function settingsHTML(r){
  ${S.mode==='cloud'?'<button class="btn ghost" onclick="A.share()">แสดง QR ห้อง</button>':''}
  ${host?'<button class="btn ghost" style="margin-top:8px" onclick="A.clear()">ล้างคิวทั้งหมด</button><button class="btn ghost" style="margin-top:8px;color:var(--bad)" onclick="A.close()">ปิดห้อง (ลบห้อง)</button>':''}
  <button class="btn ghost" style="margin-top:8px" onclick="A.leave()">ออกจากห้อง</button></div>`}
+
+/* ---------- เพลย์ลิสต์ส่วนตัว (เก็บถาวรในเบราว์เซอร์ของเครื่องนี้) ---------- */
+const persist=()=>LS.set('dew_lists',S.lists);
+function listsHTML(r){
+ const L=S.lists.find(x=>x.id===S.openList);
+ if(!L){S.openList=null;
+  return `<div class="sec"><b>เพลย์ลิสต์ของฉัน</b><span>เก็บไว้ในเครื่องนี้</span></div>
+  <div class="search"><form onsubmit="A.newList(event)"><input id="nl" placeholder="ชื่อเพลย์ลิสต์ใหม่"><button class="btn sm" style="flex:none">สร้าง</button></form></div>`+
+  (S.lists.length?S.lists.map(l=>`<div class="pl" onclick="A.open('${l.id}')"><div class="th sm av" style="background:hsl(${hue(l.name)} 60% 40%)">📚</div><div class="ti"><b>${esc(l.name)}</b><small>${l.songs.length} เพลง</small></div><span>›</span></div>`).join(''):'<div class="empty">ยังไม่มีเพลย์ลิสต์<br>สร้างด้านบน หรือกด 💾 ที่เพลงเพื่อบันทึก</div>')}
+ return `<div class="sec"><button onclick="A.open(null)" style="color:var(--mut)">‹ กลับ</button><b>${esc(L.name)}</b><button onclick="A.delList('${L.id}')" style="color:var(--bad)">ลบ</button></div>
+ <div class="pad" style="padding-top:0"><button class="btn" onclick="A.addAll('${L.id}')" ${L.songs.length?'':'disabled'}>+ เพิ่มทั้งหมดเข้าคิว (${L.songs.length})</button></div>`+
+ (L.songs.map((s,i)=>`<div class="item">${thumb(s.vid,'sm')}<div class="ti"><b>${esc(s.t)}</b><small>${esc(s.a)}</small></div><div class="act"><button class="go" onclick="A.addOne('${L.id}',${i})">+</button><button onclick="A.rmSong('${L.id}',${i})">✕</button></div></div>`).join('')||'<div class="empty">เพลย์ลิสต์ว่าง</div>')}
+function saveModal(song){
+ if(!song)return;S.pend={vid:song.vid,t:song.t,a:song.a};
+ $('modal').innerHTML=`<div class="sheet" style="text-align:left"><b>บันทึกลงเพลย์ลิสต์</b><div style="margin:10px 0;max-height:40vh;overflow:auto">${S.lists.map(l=>`<button class="btn ghost" style="margin-bottom:8px;text-align:left" onclick="A.saveTo('${l.id}')">📚 ${esc(l.name)} (${l.songs.length})</button>`).join('')}</div>
+ <div class="join"><input id="npl" placeholder="ชื่อเพลย์ลิสต์ใหม่" style="text-transform:none;letter-spacing:0;text-align:left"><button class="btn sm" onclick="A.saveNew()">สร้าง</button></div>
+ <button class="btn ghost" style="margin-top:12px" onclick="document.getElementById('modal').classList.remove('on')">ปิด</button></div>`;
+ $('modal').classList.add('on');$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('on')}}
+async function addSongs(songs){
+ let n=0;
+ const e=await act(r=>{n=0;const id=S.me;
+  if(!canAdd(r,id))return r.users[id]&&r.users[id].muted?'โฮสต์ปิดสิทธิ์เพิ่มเพลงของคุณอยู่':'ห้องนี้ให้เฉพาะโฮสต์เพิ่มเพลง';
+  for(const s of songs){
+   if(r.queue.some(q=>q.vid===s.vid)||(r.now&&r.now.vid===s.vid))continue;
+   if(!isHost(r,id)&&mine(r,id)>=r.limit)break;
+   r.queue.push({qid:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),vid:s.vid,t:s.t,a:s.a,by:id,top:false});n++}
+  if(!r.now&&n)advance(r);
+  if(!n)return 'ไม่มีเพลงที่เพิ่มได้ (ซ้ำกับในคิว หรือครบโควตาแล้ว)'});
+ if(!e)toast('เพิ่ม '+n+' เพลงเข้าคิวแล้ว')}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&S.fs){S.fs=false;$('ytwrap').classList.remove('fs')}});
 
 /* ---------- เข้าห้อง ---------- */
 let cloudBE=null;
@@ -330,6 +378,21 @@ async function resume(){
 
 /* ---------- ปุ่มต่างๆ ---------- */
 const A=window.A={
+ dragging(v){S.drag=v;clearTimeout(A._dt);if(v)A._dt=setTimeout(()=>{S.drag=false},8000)},
+ seek(v){S.drag=false;act(r=>{if(!canPlay(r,S.me))return 'ห้องนี้ให้เฉพาะโฮสต์กดฟัง';if(!r.now)return;r.now.seek={id:Date.now(),to:+v};r.now.pos=+v})},
+ fs(on){S.fs=on;const w=$('ytwrap');w.classList.toggle('fs',on);
+  if(on){try{const p=w.requestFullscreen&&w.requestFullscreen();if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch{}}).catch(()=>{})}catch{}}
+  else{try{if(document.fullscreenElement)document.exitFullscreen();screen.orientation.unlock()}catch{}}},
+ save(i){saveModal(i==='now'?(S.R&&S.R.now):S.res[i])},
+ saveQ(qid){saveModal(S.R.queue.find(x=>x.qid===qid))},
+ saveTo(id){const L=S.lists.find(x=>x.id===id);if(!L||!S.pend)return;if(L.songs.some(s=>s.vid===S.pend.vid))toast('มีเพลงนี้ในเพลย์ลิสต์แล้ว');else{L.songs.push(S.pend);persist();toast('บันทึกลง '+L.name+' แล้ว')}$('modal').classList.remove('on');renderBody()},
+ saveNew(){const n=$('npl').value.trim();if(!n||!S.pend)return toast('ใส่ชื่อเพลย์ลิสต์ก่อน');S.lists.push({id:'p'+Date.now().toString(36),name:n,songs:[S.pend]});persist();toast('สร้าง '+n+' แล้ว');$('modal').classList.remove('on');renderBody()},
+ newList(e){e.preventDefault();const n=$('nl').value.trim();if(!n)return;S.lists.push({id:'p'+Date.now().toString(36),name:n,songs:[]});persist();S.openList=S.lists[S.lists.length-1].id;renderBody()},
+ open(id){S.openList=id;renderBody()},
+ delList(id){if(!confirm('ลบเพลย์ลิสต์นี้?'))return;S.lists=S.lists.filter(x=>x.id!==id);persist();S.openList=null;renderBody()},
+ rmSong(id,i){const L=S.lists.find(x=>x.id===id);if(!L)return;L.songs.splice(i,1);persist();renderBody()},
+ addOne(id,i){const L=S.lists.find(x=>x.id===id);if(L&&L.songs[i])addSongs([L.songs[i]])},
+ addAll(id){const L=S.lists.find(x=>x.id===id);if(L)addSongs(L.songs)},
  home,form,tab(k){S.tab=k;renderRoom();window.scrollTo(0,0)},
  hist(){S.showHist=!S.showHist;renderBody()},
  who(id){S.me=id;LS.set('dew_localme',id);S.bodyTab=null;renderRoom()},
@@ -405,7 +468,7 @@ const A=window.A={
 
 /* ---------- เริ่มทำงาน ---------- */
 (async()=>{
- try{cloudBE=await initCloud()}catch(e){cloudBE=null;toast('เชื่อมต่อ Firebase ไม่ได้ ตรวจ config.js')}
+ try{cloudBE=await initCloud()}catch(e){cloudBE=null;initErr=String(e&&e.message||e)}
  const p=(new URLSearchParams(location.search).get('r')||'').toUpperCase();
  if(p&&cloudBE){await joinFlow(p);return}
  if(await resume())return;
