@@ -142,7 +142,7 @@ input,select{font:inherit;color:var(--tx)}
   <div id="demo"></div>
   <div class="ytbox" id="ytwrap" hidden><div id="yt"></div>
    <div id="fsbar"><button id="fsplay" onclick="A.toggle()">⏸</button><span id="fst">0:00</span><input type="range" class="sk" id="sk2" min="0" max="1" step="1" value="0" oninput="A.dragging(true)" onchange="A.seek(this.value)"><span id="fsd">0:00</span><button onclick="A.skip()">⏭</button><button onclick="A.fs(false)">✕</button></div>
-   <div id="unlock"><div><button class="btn" onclick="A.unlock()">🔊 แตะเพื่อเริ่มเปิดเสียง</button><p>เครื่องนี้คือเครื่องเล่นเสียง ต้องแตะครั้งเดียวก่อนเบราว์เซอร์จะยอมเล่น</p></div></div></div>
+   <div id="unlock"><div><button class="btn" onclick="A.unlock()">🔊 แตะเพื่อเริ่มเปิดเสียง</button></div></div></div>
   <div id="nowc"></div>
   <div id="body"></div>
   <nav class="nav" id="nav"></nav>
@@ -347,7 +347,7 @@ setInterval(()=>{const r=S.R;if(r)document.querySelectorAll('.qbar').forEach(e=>
 function home(){
  $('room').hidden=true;$('screen').hidden=false;
  const ok=!!cloudBE;
- $('screen').innerHTML=`<div class="hero"><div class="logo">🎧</div><h1>Dew playlist <span class="beta">Beta 1.0</span></h1><p>คิวเพลงกลางวง ใครเพิ่มก่อนได้ฟังก่อน<br>ไม่ต้องเถียงกันอีกว่าเพลงใครมาก่อนมาหลัง</p></div>
+ $('screen').innerHTML=`<div class="hero"><div class="logo">🎧</div><h1>Dew playlist <span class="beta">Beta 1.0</span></h1><p>คิวเพลงกลางวง</p></div>
  <div class="pad"><button class="btn" onclick="A.form('cloud')" ${ok?'':'disabled'}>+ สร้างห้อง (หลายเครื่อง สแกน QR)</button>
  ${ok?'':'<p class="hint">'+(CFG.firebase?'เชื่อมต่อ Firebase ไม่ได้: '+esc(initErr):'ยังไม่ได้ตั้งค่า Firebase ใน config.js (ค่า firebase ยังเป็น null หรืออยู่ในคอมเมนต์ //) จึงยังใช้โหมดหลายเครื่องไม่ได้')+'</p>'}
  <button class="btn ghost" style="margin-top:10px" onclick="A.form('local')">+ สร้างห้อง (เครื่องเดียว ส่งมือถือต่อกัน)</button>
@@ -359,21 +359,21 @@ function form(mode){
  $('room').hidden=true;$('screen').hidden=false;
  $('screen').innerHTML=`<div class="top"><h2>สร้างห้อง (${mode==='cloud'?'หลายเครื่อง':'เครื่องเดียว'})</h2><button class="btn ghost sm" onclick="A.home()">ยกเลิก</button></div><div class="pad">
  <label class="field"><span>ชื่อห้อง (ไม่ใส่ก็ได้)</span><input type="text" id="f_name" placeholder="เว้นว่างไว้ได้" maxlength="40"></label>
- ${mode==='cloud'?`<div class="field"><span>ประเภทห้อง</span>${seg('g_type',[['music','ฟังเพลง (เสียงออกเครื่องโฮสต์)'],['watch','ดูคลิปด้วยกัน (ทุกเครื่องเล่นวิดีโอ)']])}<div class="hint">ดูคลิปด้วยกัน: ทุกเครื่องในห้องเห็นวิดีโอเดียวกันพร้อมกัน แต่ละเครื่องต้องแตะเริ่มเปิดเสียงเอง</div></div>`:''}
+ ${mode==='cloud'?`<div class="field"><span>ประเภทห้อง</span>${seg('g_type',[['music','ฟังเพลง (เสียงออกเครื่องโฮสต์)'],['watch','ดูคลิปด้วยกัน (ทุกเครื่องเล่นวิดีโอ)']])}</div>`:''}
  <div class="field"><span>ใครเพิ่มเพลงได้</span>${seg('g_add',[['all','ทุกคน'],['host','เฉพาะโฮสต์']])}</div>
  <div class="field"><span>ใครกดฟัง / ข้ามเพลงได้</span>${seg('g_play',[['host','เฉพาะโฮสต์'],['all','ทุกคน']])}</div>
- <div class="field"><span>ลำดับคิว</span>${seg('g_ord',[['rr','สลับคนละเพลง'],['fifo','มาก่อนได้ก่อน']])}<div class="hint">สลับคนละเพลง: A, B, C, A, B, C… คนที่เพิ่มรัวๆ จะไม่แซงคนอื่น</div></div>
+ <div class="field"><span>ลำดับคิว</span>${seg('g_ord',[['rr','สลับคนละเพลง'],['fifo','มาก่อนได้ก่อน']])}</div>
  <label class="field"><span>จำกัดเพลงในคิวต่อคน: <b id="lv">3</b></span><input type="range" id="f_lim" min="1" max="11" value="3" style="width:100%" oninput="document.getElementById('lv').textContent=this.value>=11?'ไม่จำกัด':this.value"></label>
  <label class="field"><span>คูลดาวน์หลังเพิ่มเพลง (วินาที, 0 = ปิด)</span><input type="text" inputmode="numeric" id="f_cd" value="0"></label>
  ${mode==='cloud'?'<label class="field"><span>รหัสผ่านห้อง (ไม่บังคับ)</span><input type="password" id="f_pin" placeholder="เช่น 1234"></label>':''}
- <p class="hint">ห้องที่ไม่มีใครเปิดใช้นานเกิน 3 วันจะถูกลบอัตโนมัติ</p><button class="btn" onclick="A.create('${mode}')" style="margin-top:8px">สร้างห้อง</button></div>`;
+ <button class="btn" onclick="A.create('${mode}')" style="margin-top:8px">สร้างห้อง</button></div>`;
  document.querySelectorAll('.seg').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')});
 }
 function renderRoom(){
  const r=S.R,pl=isPlayer();
  $('screen').hidden=true;$('room').hidden=false;
  $('ytwrap').hidden=!pl;$('unlock').style.display=(pl&&!unlocked)?'grid':'none';
- $('unlock').innerHTML=r.watch?'<div><button class="btn" onclick="A.unlock()">▶ เข้าร่วมดูพร้อมเพื่อน</button><p>แตะครั้งเดียวเพื่อเริ่มดู ภาพและเสียงจะเล่นบนเครื่องนี้</p></div>':'<div><button class="btn" onclick="A.unlock()">🔊 แตะเพื่อเริ่มเปิดเสียง</button><p>เครื่องนี้คือเครื่องเล่นเสียง ต้องแตะครั้งเดียวก่อนเบราว์เซอร์จะยอมเล่น</p></div>';
+ $('unlock').innerHTML=r.watch?'<div><button class="btn" onclick="A.unlock()">▶ เข้าร่วมดูพร้อมเพื่อน</button></div>':'<div><button class="btn" onclick="A.unlock()">🔊 แตะเพื่อเริ่มเปิดเสียง</button></div>';
  $('top').innerHTML=`<div><h2>${esc(r.name)}</h2><small><span class="dot"></span>${Object.keys(r.users).length} คนในห้อง${S.mode==='cloud'?' · รหัส '+esc(r.code)+(r.watch?' · 🎬 ดูด้วยกัน':'')+(r.locked?' · 🔒 ล็อก':''):' · โหมดเครื่องเดียว'}</small></div>${S.mode==='cloud'?'<button class="btn ghost sm" onclick="A.share()">QR / แชร์</button>':''}`;
  $('demo').innerHTML=S.mode==='local'&&Object.keys(r.users).length>1?`<div class="demo">📱 ตอนนี้คนถือมือถือ: <select onchange="A.who(this.value)">${Object.entries(r.users).map(([id,u])=>`<option value="${id}" ${id===S.me?'selected':''}>${esc(u.name)}${isHost(r,id)?' (โฮสต์)':''}</option>`).join('')}</select></div>`:'';
  renderNow();renderBody();
@@ -391,12 +391,11 @@ function renderNow(){
  <div class="times"><span id="pt">${fmt(elapsed())}</span><span id="pd">${d?fmt(d):''}</span></div>
  <div class="ctl"><button class="main" onclick="A.toggle()" ${cp?'':'disabled'}>${r.playing?'⏸':'▶'}</button><button onclick="A.skip()" ${cp?'':'disabled'}>⏭</button>${isPlayer()?'<button onclick="A.fs(true)" title="เต็มจอ">⛶</button>':''}${r.watch&&!isHost(r,S.me)?'<button onclick="A.syncNow()" title="ซิงก์กับโฮสต์">🔄</button>':''}<button onclick="A.save(\'now\')" title="บันทึกลงเพลย์ลิสต์">💾</button></div>
  ${r.voteSkip&&S.mode==='cloud'&&!cp?`<button class="btn ghost sm" style="display:block;margin:10px auto 0" onclick="A.vote()">🗳 โหวตข้ามเพลง (${vc}/${voteNeed(r)})</button>`:''}
- ${cp?'':'<p class="hint" style="text-align:center">ห้องนี้ให้เฉพาะโฮสต์กดฟัง</p>'}
- ${r.watch&&!isHost(r,S.me)?'<p class="hint" style="text-align:center">ถ้าภาพเลื่อนไม่ตรงกับโฮสต์ (เช่นโฆษณาจบไม่พร้อมกัน) กด 🔄</p>':''}${cb}</div>`;renderChat()}
+${cb}</div>`;renderChat()}
 function renderBody(){
  const r=S.R,t=S.tab;
  if(t==='search'){
-  if(S.bodyTab!=='search'){S.bodyTab='search';$('body').innerHTML=`<div id="sbn"></div><div class="search"><form onsubmit="A.search(event)"><input id="qs" placeholder="ค้นชื่อเพลง หรือวางลิงก์ YouTube" enterkeyhint="search" value="${esc(S.q||'')}"><button class="btn sm" style="flex:none">ค้นหา</button></form></div><div class="sec" style="padding:12px 16px 0"><b>เพลงแนะนำ</b><span>แตะปกเพื่อเพิ่ม</span></div>${marquee(ALL,'all')}<div id="res"></div><p class="note">กดปุ่มค้นหาหรือ Enter เพื่อค้น (แต่ละครั้งกินโควตา YouTube API ฟรี ประมาณ 100 ครั้งต่อวัน) การวางลิงก์ไม่กินโควตา ห้องนี้จำกัดความยาววิดีโอ: ดูที่แท็บตั้งค่า</p>`}
+  if(S.bodyTab!=='search'){S.bodyTab='search';$('body').innerHTML=`<div id="sbn"></div><div class="search"><form onsubmit="A.search(event)"><input id="qs" placeholder="ค้นชื่อเพลง หรือวางลิงก์ YouTube" enterkeyhint="search" value="${esc(S.q||'')}"><button class="btn sm" style="flex:none">ค้นหา</button></form></div><div class="sec" style="padding:12px 16px 0"><b>เพลงแนะนำ</b><span></span></div>${marquee(ALL,'all')}<div id="res"></div>`}
   renderRes();fillCovers();return}
  S.bodyTab=t;
  if(document.activeElement&&['nl','np','cdc','rl','rn'].includes(document.activeElement.id))return;
@@ -418,7 +417,7 @@ function queueHTML(r){
  const me=S.me,mod=isMod(r,me),o=ordered(r),GH=LS.get('dew_hist',[]);
  const tabs=`<div class="pad" style="padding-bottom:0"><div class="seg"><button class="${S.qview==='hist'?'':'on'}" onclick="A.qv('queue')">คิว (${o.length})</button><button class="${S.qview==='hist'?'on':''}" onclick="A.qv('hist')">ประวัติเพลง (${GH.length})</button></div></div><div class="note qbar" style="margin:8px 16px 0">${quotaHTML(r)}</div>`;
  if(S.qview==='hist'){
-  return tabs+'<div class="sec"><b>50 เพลงล่าสุดที่เล่น</b><button onclick="A.clearHist()" style="color:var(--mut);font-size:12px">ล้าง</button></div><p class="note" style="margin-top:0">เก็บไว้ในเครื่องนี้ ออกจากห้องหรือปิดเว็บก็ยังอยู่ กด + เพื่อเพิ่มเข้าคิว</p>'+(GH.length?GH.map((q,i)=>`<div class="item">${thumb(q.vid,'sm')}<div class="ti"><b>${esc(q.t)}</b><small>${esc(q.a)}</small></div><div class="act"><button onclick="A.saveH(${i})">💾</button><button class="go" onclick="A.addHist(${i})">+</button></div></div>`).join(''):'<div class="empty">ยังไม่มีเพลงที่เล่น</div>')}
+  return tabs+'<div class="sec"><b>50 เพลงล่าสุดที่เล่น</b><button onclick="A.clearHist()" style="color:var(--mut);font-size:12px">ล้าง</button></div>'+(GH.length?GH.map((q,i)=>`<div class="item">${thumb(q.vid,'sm')}<div class="ti"><b>${esc(q.t)}</b><small>${esc(q.a)}</small></div><div class="act"><button onclick="A.saveH(${i})">💾</button><button class="go" onclick="A.addHist(${i})">+</button></div></div>`).join(''):'<div class="empty">ยังไม่มีเพลงที่เล่น</div>')}
  const pend=r.pending.filter(p=>mod||p.by===me);
  let h=tabs+`<div class="sec"><span><b>คิวถัดไป</b> · ${o.length} เพลง</span><span></span></div>`;
  if(pend.length)h+=`<div class="sec" style="padding-top:4px"><b>⏳ รออนุมัติ</b><span>${pend.length} เพลง</span></div>`+pend.map(p=>`<div class="item">${thumb(p.vid,'sm')}<div class="ti"><b>${esc(p.t)}</b><small>${esc(p.a)}<span class="by">${esc(nameOf(r,p.by))}</span></small></div><div class="act">${mod?`<button class="go" onclick="A.approve('${p.qid}')">✓</button>`:''}${(mod||p.by===me)?`<button onclick="A.reject('${p.qid}')">✕</button>`:''}</div></div>`).join('');
@@ -438,7 +437,7 @@ function peopleHTML(r){
   ${!local&&mod&&!isMod(r,id)?`<button ${BS} onclick="A.cmute('${id}')">${p.cmuted?'เปิดแชต':'ปิดแชต'}</button><button ${BS} onclick="A.kick('${id}')">เตะ</button>`:''}</div></div>`).join('');
  return `<div class="sec"><b>คนในห้อง</b><span>${Object.keys(r.users).length} คน</span></div>`+rows+
   (local&&mod?'<div class="search" style="position:static;padding-top:10px"><form onsubmit="A.addPerson(event)"><input id="np" placeholder="เพิ่มชื่อคนในวง (ไม่บังคับ)"><button class="btn sm" style="flex:none">เพิ่ม</button></form></div>':'')+
-  '<p class="note">โฮสต์ตั้งแอดมินได้ แอดมินคุมเพลง ข้ามเพลง ลบเพลง ปิดสิทธิ์คน และแก้ตั้งค่าห้องได้ ยกเว้นปิดห้องกับตั้งแอดมิน</p>'}
+  ''}
 function settingsHTML(r){
  const host=isHost(r,S.me),mod=isMod(r,S.me),dis=mod?'':'style="opacity:.5;pointer-events:none"',cloud=S.mode==='cloud';
  const sg=(k,o)=>`<div class="seg" ${dis}>${o.map(([v,l])=>`<button class="${r[k]===v?'on':''}" onclick="A.set('${k}','${v}')">${l}</button>`).join('')}</div>`;
@@ -449,14 +448,14 @@ function settingsHTML(r){
  <div class="field"><span>ใครเพิ่มเพลงได้</span>${sg('addBy',[['all','ทุกคน'],['host','เฉพาะโฮสต์']])}</div>
  <div class="field"><span>ใครกดฟัง / ข้ามเพลงได้</span>${sg('playBy',[['host','เฉพาะโฮสต์'],['all','ทุกคน']])}</div>
  <div class="field"><span>ลำดับคิว</span>${sg('order',[['rr','สลับคนละเพลง'],['fifo','มาก่อนได้ก่อน']])}</div>
- <label class="field"><span>จำกัดเพลงต่อคน: <b>${r.limit>0?r.limit:'ไม่จำกัด'}</b></span><input type="range" min="1" max="11" value="${r.limit>0?r.limit:11}" ${mod?'':'disabled'} style="width:100%" onchange="A.limit(this.value)"><div class="hint">เลื่อนสุดขวา = ไม่จำกัด</div></label>
+ <label class="field"><span>จำกัดเพลงต่อคน: <b>${r.limit>0?r.limit:'ไม่จำกัด'}</b></span><input type="range" min="1" max="11" value="${r.limit>0?r.limit:11}" ${mod?'':'disabled'} style="width:100%" onchange="A.limit(this.value)"></label>
  <div class="field"><span>คูลดาวน์หลังเพิ่มเพลง: <b>${r.cooldown>0?fmtCd(r.cooldown):'ปิด'}</b></span><div class="seg" ${dis}>${cds.map(([v,l])=>`<button class="${(r.cooldown||0)===v?'on':''}" onclick="A.cooldown(${v})">${l}</button>`).join('')}</div>
  <div class="join" style="margin-top:8px"><input type="text" inputmode="numeric" id="cdc" placeholder="กำหนดเอง (วินาที)" ${mod?'':'disabled'} style="text-transform:none;letter-spacing:0"><button class="btn ghost sm" ${mod?'':'disabled'} onclick="A.cooldown(document.getElementById('cdc').value)">ตั้งค่า</button></div>
- <div class="hint">เพิ่มเพลงแล้วต้องรอตามเวลานี้ก่อนเพิ่มอีก โฮสต์และแอดมินไม่ติดคูลดาวน์</div></div>
- <div class="field"><span>ความยาววิดีโอสูงสุด: <b>${r.maxMin>0?r.maxMin+' นาที':'ไม่จำกัด'}</b></span><div class="seg" ${dis}>${[[5,'5'],[10,'10'],[15,'15'],[20,'20'],[0,'ไม่จำกัด']].map(([v,l])=>`<button class="${(r.maxMin||0)===v?'on':''}" onclick="A.maxMin(${v})">${l}</button>`).join('')}</div><div class="hint">วิดีโอที่ยาวกว่านี้จะถูกข้ามอัตโนมัติตอนเริ่มเล่น (ถ้าใส่ YouTube API key จะกันตั้งแต่ตอนเพิ่มด้วย)</div></div>
- ${tg('approve','โหมดขออนุมัติเพลง','เพลงของสมาชิกต้องให้โฮสต์/แอดมินกดอนุมัติก่อนเข้าคิว')}
- ${cloud?tg('locked','🔒 ล็อกห้อง','ไม่รับคนใหม่เข้าห้อง คนที่อยู่แล้วยังอยู่ต่อได้')+tg('voteSkip','🗳 โหวตข้ามเพลง','คนที่ไม่มีสิทธิ์ข้ามเพลงโหวตได้ ครบครึ่งหนึ่งของคนออนไลน์จะข้ามให้')+tg('chatOn','💬 เปิดแชตและอีโมจิในห้อง','',true):''}
- ${isPlayer()?`<div class="field"><span>คุณภาพวิดีโอ (เครื่องนี้)</span><div class="seg">${[['auto','อัตโนมัติ'],['480','480p'],['720','720p'],['1080','1080p']].map(([v,l])=>`<button class="${qs===v?'on':''}" onclick="A.quality('${v}')">${l}</button>`).join('')}</div><div class="hint">YouTube ถือเป็นคำขอเท่านั้น ถ้าเน็ตช้าหรือวิดีโอไม่มีความละเอียดนั้นอาจได้ต่ำกว่า</div></div>`:''}
+ </div>
+ <div class="field"><span>ความยาววิดีโอสูงสุด: <b>${r.maxMin>0?r.maxMin+' นาที':'ไม่จำกัด'}</b></span><div class="seg" ${dis}>${[[5,'5'],[10,'10'],[15,'15'],[20,'20'],[0,'ไม่จำกัด']].map(([v,l])=>`<button class="${(r.maxMin||0)===v?'on':''}" onclick="A.maxMin(${v})">${l}</button>`).join('')}</div></div>
+ ${tg('approve','โหมดขออนุมัติเพลง','')}
+ ${cloud?tg('locked','🔒 ล็อกห้อง','')+tg('voteSkip','🗳 โหวตข้ามเพลง','')+tg('chatOn','💬 เปิดแชตและอีโมจิในห้อง','',true):''}
+ ${isPlayer()?`<div class="field"><span>คุณภาพวิดีโอ (เครื่องนี้)</span><div class="seg">${[['auto','อัตโนมัติ'],['480','480p'],['720','720p'],['1080','1080p']].map(([v,l])=>`<button class="${qs===v?'on':''}" onclick="A.quality('${v}')">${l}</button>`).join('')}</div></div>`:''}
  ${cloud&&r.chatOn!==false?`<div class="field sw"><span style="margin:0;color:var(--tx)">แสดงแชตและอีโมจิบนเครื่องนี้</span><button class="tog ${S.chatHide?'':'on'}" onclick="A.chatHide()"></button></div>`:''}
  ${cloud&&host&&!r.watch?`<div class="field sw"><span style="margin:0;color:var(--tx)">เครื่องนี้เป็นเครื่องเล่นเสียง</span><button class="tog ${S.playerOn?'on':''}" onclick="A.player()"></button></div>`:''}
  ${cloud?'<button class="btn ghost" onclick="A.share()">แสดง QR ห้อง</button>':''}
@@ -471,19 +470,19 @@ function listsHTML(r){
  const paste=(kind,id)=>`<div class="search" style="position:static;padding-top:6px"><form onsubmit="A.paste(event,'${kind}','${id}')"><input id="rl" placeholder="วางลิงก์ YouTube (วางหลายลิงก์ได้)"><button class="btn sm" style="flex:none">+ เพลง</button></form></div>`;
  const rows=(L,ed)=>(L.songs||[]).map((s,i)=>`<div class="item">${thumb(s.vid,'sm')}<div class="ti"><b>${esc(s.t)}</b><small>${esc(s.a)}</small></div><div class="act"><button class="go" onclick="A.addOne('${L.id}',${i})">+</button>${ed?`<button onclick="A.rmSong('${L.id}',${i})">✕</button>`:''}</div></div>`).join('')||'<div class="empty">เพลย์ลิสต์ว่าง</div>';
  const ST=STARTERS.find(x=>x.id===S.openList);
- if(ST)return qb+`<div class="sec"><button onclick="A.open(null)" style="color:var(--mut)">‹ กลับ</button><b>${esc(ST.emoji+' '+ST.name)}</b><span></span></div>`+marquee(ST.songs,ST.id)+`<div class="pad" style="padding-top:0"><button class="btn" onclick="A.addStarterAll('${ST.id}')">+ เพิ่มทั้งหมดเข้าคิว (${ST.songs.length})</button><p class="hint">แตะปกเพลงด้านบน หรือกด + ที่เพลงเพื่อเพิ่มเข้าคิว</p></div>`+
+ if(ST)return qb+`<div class="sec"><button onclick="A.open(null)" style="color:var(--mut)">‹ กลับ</button><b>${esc(ST.emoji+' '+ST.name)}</b><span></span></div>`+marquee(ST.songs,ST.id)+`<div class="pad" style="padding-top:0"><button class="btn" onclick="A.addStarterAll('${ST.id}')">+ เพิ่มทั้งหมดเข้าคิว (${ST.songs.length})</button></div>`+
   ST.songs.map((s,i)=>`<div class="item"><img class="th sm" data-cv="${esc(s.a)}|${esc(s.t)}" alt="" style="background:hsl(${hue(s.t)} 55% 35%)"><div class="ti"><b>${esc(s.t)}</b><small>${esc(s.a)}</small></div><div class="act"><button onclick="A.saveStarter('${ST.id}',${i})">💾</button><button class="go" onclick="A.addStarterOne('${ST.id}',${i})">+</button></div></div>`).join('');
  const RL=r.playlists.find(x=>x.id===S.openList);
- if(RL)return qb+`<div class="sec"><button onclick="A.open(null)" style="color:var(--mut)">‹ กลับ</button><b>🏠 ${esc(RL.name)}</b>${host?`<button onclick="A.delList('${RL.id}')" style="color:var(--bad)">ลบ</button>`:'<span></span>'}</div><div class="pad" style="padding-top:0"><button class="btn" onclick="A.addAll('${RL.id}')" ${RL.songs.length?'':'disabled'}>+ เพิ่มทั้งหมดเข้าคิว (${RL.songs.length})</button></div>`+(host?paste('room',RL.id):'<p class="note">เพลย์ลิสต์ของห้อง แก้ไขได้เฉพาะโฮสต์</p>')+rows(RL,host);
+ if(RL)return qb+`<div class="sec"><button onclick="A.open(null)" style="color:var(--mut)">‹ กลับ</button><b>🏠 ${esc(RL.name)}</b>${host?`<button onclick="A.delList('${RL.id}')" style="color:var(--bad)">ลบ</button>`:'<span></span>'}</div><div class="pad" style="padding-top:0"><button class="btn" onclick="A.addAll('${RL.id}')" ${RL.songs.length?'':'disabled'}>+ เพิ่มทั้งหมดเข้าคิว (${RL.songs.length})</button></div>`+(host?paste('room',RL.id):'')+rows(RL,host);
  const L=S.lists.find(x=>x.id===S.openList);
  if(!L){S.openList=null;
-  return qb+`<div class="sec"><b>เพลย์ลิสต์เริ่มต้น</b><span>แตะเพื่อเปิด</span></div>`+STARTERS.map(x=>`<div class="pl" onclick="A.open('${x.id}')"><div class="th sm av" style="background:hsl(${hue(x.name)} 60% 40%)">${x.emoji}</div><div class="ti"><b>${esc(x.name)}</b><small>${x.songs.length} เพลง</small></div><span>›</span></div>`).join('')+
-  `<div class="sec"><b>🏠 เพลย์ลิสต์ของห้อง</b><span>ทุกคนเห็น · โฮสต์แก้ได้</span></div>`+
+  return qb+`<div class="sec"><b>เพลย์ลิสต์เริ่มต้น</b><span></span></div>`+STARTERS.map(x=>`<div class="pl" onclick="A.open('${x.id}')"><div class="th sm av" style="background:hsl(${hue(x.name)} 60% 40%)">${x.emoji}</div><div class="ti"><b>${esc(x.name)}</b><small>${x.songs.length} เพลง</small></div><span>›</span></div>`).join('')+
+  `<div class="sec"><b>🏠 เพลย์ลิสต์ของห้อง</b><span></span></div>`+
   (host?`<div class="search" style="position:static"><form onsubmit="A.rnew(event)"><input id="rn" placeholder="ชื่อเพลย์ลิสต์ห้องใหม่"><button class="btn sm" style="flex:none">สร้าง</button></form></div>`:'')+
-  (r.playlists.length?r.playlists.map(l=>`<div class="pl" onclick="A.open('${l.id}')"><div class="th sm av" style="background:hsl(${hue(l.name)} 60% 40%)">🏠</div><div class="ti"><b>${esc(l.name)}</b><small>${l.songs.length} เพลง</small></div><span>›</span></div>`).join(''):'<div class="empty" style="padding:14px">ยังไม่มีเพลย์ลิสต์ของห้อง'+(host?' สร้างด้านบนแล้ววางลิงก์เพลงได้เลย':'')+'</div>')+
-  `<div class="sec"><b>เพลย์ลิสต์ของฉัน</b><span>เก็บไว้ในเครื่องนี้</span></div>
+  (r.playlists.length?r.playlists.map(l=>`<div class="pl" onclick="A.open('${l.id}')"><div class="th sm av" style="background:hsl(${hue(l.name)} 60% 40%)">🏠</div><div class="ti"><b>${esc(l.name)}</b><small>${l.songs.length} เพลง</small></div><span>›</span></div>`).join(''):'<div class="empty" style="padding:14px">ยังไม่มีเพลย์ลิสต์ของห้อง'+(host?'':'')+'</div>')+
+  `<div class="sec"><b>เพลย์ลิสต์ของฉัน</b><span></span></div>
   <div class="search" style="position:static"><form onsubmit="A.newList(event)"><input id="nl" placeholder="ชื่อเพลย์ลิสต์ใหม่"><button class="btn sm" style="flex:none">สร้าง</button></form></div>`+
-  (S.lists.length?S.lists.map(l=>`<div class="pl" onclick="A.open('${l.id}')"><div class="th sm av" style="background:hsl(${hue(l.name)} 60% 40%)">📚</div><div class="ti"><b>${esc(l.name)}</b><small>${l.songs.length} เพลง</small></div><span>›</span></div>`).join(''):'<div class="empty">ยังไม่มีเพลย์ลิสต์ของคุณ<br>สร้างด้านบน หรือกด 💾 ที่เพลงเพื่อบันทึก</div>')}
+  (S.lists.length?S.lists.map(l=>`<div class="pl" onclick="A.open('${l.id}')"><div class="th sm av" style="background:hsl(${hue(l.name)} 60% 40%)">📚</div><div class="ti"><b>${esc(l.name)}</b><small>${l.songs.length} เพลง</small></div><span>›</span></div>`).join(''):'<div class="empty">ยังไม่มีเพลย์ลิสต์ของคุณ</div>')}
  return qb+`<div class="sec"><button onclick="A.open(null)" style="color:var(--mut)">‹ กลับ</button><b>${esc(L.name)}</b><button onclick="A.delList('${L.id}')" style="color:var(--bad)">ลบ</button></div>
  <div class="pad" style="padding-top:0"><button class="btn" onclick="A.addAll('${L.id}')" ${L.songs.length?'':'disabled'}>+ เพิ่มทั้งหมดเข้าคิว (${L.songs.length})</button></div>`+paste('mine',L.id)+rows(L,true)}
 
@@ -665,7 +664,7 @@ const A=window.A={
  share(){
   const url=location.origin+location.pathname+'?r='+S.code;
   const q=qrcode(0,'M');q.addData(url);q.make();
-  $('modal').innerHTML=`<div class="sheet"><b>ให้เพื่อนสแกนเพื่อเข้าห้อง</b><div class="qr">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div><div class="code">${esc(S.code)}</div><p class="hint">${S.R&&S.R.pin?'ห้องนี้มีรหัสผ่าน เพื่อนต้องกรอกก่อนเข้า<br>':''}${esc(url)}</p><button class="btn ghost" style="margin-top:12px" onclick="A.copy()">คัดลอกลิงก์</button><button class="btn" style="margin-top:8px" onclick="document.getElementById('modal').classList.remove('on')">ปิด</button></div>`;
+  $('modal').innerHTML=`<div class="sheet"><b>ให้เพื่อนสแกนเพื่อเข้าห้อง</b><div class="qr">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div><div class="code">${esc(S.code)}</div><button class="btn ghost" style="margin-top:12px" onclick="A.copy()">คัดลอกลิงก์</button><button class="btn" style="margin-top:8px" onclick="document.getElementById('modal').classList.remove('on')">ปิด</button></div>`;
   $('modal').classList.add('on');$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('on')}},
  async copy(){try{await navigator.clipboard.writeText(location.origin+location.pathname+'?r='+S.code);toast('คัดลอกลิงก์แล้ว')}catch{toast('คัดลอกไม่ได้ ให้กดค้างที่ลิงก์เอง')}},
  async search(e){
