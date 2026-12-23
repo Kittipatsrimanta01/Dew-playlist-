@@ -272,6 +272,10 @@ function ordered(r){
  L.sort((x,y)=>(y.q.top?1:0)-(x.q.top?1:0)||x.rd-y.rd||x.i-y.i);return L.map(x=>x.q)}
 function advance(r){
   const o=ordered(r);
+ if(!o.length&&r.auto){
+  let pool=r.playlists.flatMap(l=>l.songs||[]);if(!pool.length)pool=ALL.filter(x=>x.v).map(x=>({vid:x.v,t:x.t,a:x.a}));
+  const last=r.now&&r.now.vid;const c=pool.filter(x=>x.vid!==last);const pick=(c.length?c:pool)[Math.floor(Math.random()*(c.length?c.length:pool.length))];
+  if(pick){r.n=(r.n||0)+1;r.now={vid:pick.vid,t:pick.t,a:pick.a||'',by:r.hostId,pos:0,n:r.n};r.playing=true;return}}
  if(!o.length){r.now=null;r.playing=false;return}
  const q=o[0];r.queue=r.queue.filter(x=>x.qid!==q.qid);
  r.n=(r.n||0)+1;r.now={vid:q.vid,t:q.t,a:q.a,by:q.by,pos:0,n:r.n};r.playing=true}
@@ -302,6 +306,7 @@ function syncPlayer(){
 const isWriter=()=>isPlayer()&&!!S.R&&(!S.R.watch||isHost(S.R,S.me));
 function onYT(e){
  const r=S.R;
+ if(yt&&isPlayer()){try{yt.setVolume(LS.get('dew_vol',100))}catch{}}
  if(e.data===5&&isPlayer()&&r&&r.playing){try{yt.playVideo()}catch{}}
  if(e.data===1&&isPlayer()&&r&&r.now&&r.now.n===curKey){
   const q=LS.get('dew_q','auto');if(q!=='auto'&&QMAP[q]){try{yt.setPlaybackQuality(QMAP[q])}catch{}}
@@ -390,6 +395,7 @@ function renderNow(){
  <input type="range" class="sk" id="sk" min="0" max="${Math.max(1,Math.floor(d))}" step="1" value="${Math.floor(elapsed())}" ${cp&&d?'':'disabled'} oninput="A.dragging(true)" onchange="A.seek(this.value)">
  <div class="times"><span id="pt">${fmt(elapsed())}</span><span id="pd">${d?fmt(d):''}</span></div>
  <div class="ctl"><button class="main" onclick="A.toggle()" ${cp?'':'disabled'}>${r.playing?'⏸':'▶'}</button><button onclick="A.skip()" ${cp?'':'disabled'}>⏭</button>${isPlayer()?'<button onclick="A.fs(true)" title="เต็มจอ">⛶</button>':''}${r.watch&&!isHost(r,S.me)?'<button onclick="A.syncNow()" title="ซิงก์กับโฮสต์">🔄</button>':''}<button onclick="A.save(\'now\')" title="บันทึกลงเพลย์ลิสต์">💾</button></div>
+ ${isPlayer()?`<div class="row" style="margin-top:10px;gap:8px"><span>🔈</span><input type="range" class="sk" style="margin:0" min="0" max="100" step="5" value="${LS.get('dew_vol',100)}" oninput="A.dragging(true);A.vol(this.value)" onchange="A.dragging(false)"><span>🔊</span></div>`:''}
  ${r.voteSkip&&S.mode==='cloud'&&!cp?`<button class="btn ghost sm" style="display:block;margin:10px auto 0" onclick="A.vote()">🗳 โหวตข้ามเพลง (${vc}/${voteNeed(r)})</button>`:''}
 ${cb}</div>`;renderChat()}
 function renderBody(){
@@ -453,6 +459,7 @@ function settingsHTML(r){
  <div class="join" style="margin-top:8px"><input type="text" inputmode="numeric" id="cdc" placeholder="กำหนดเอง (วินาที)" ${mod?'':'disabled'} style="text-transform:none;letter-spacing:0"><button class="btn ghost sm" ${mod?'':'disabled'} onclick="A.cooldown(document.getElementById('cdc').value)">ตั้งค่า</button></div>
  </div>
  <div class="field"><span>ความยาววิดีโอสูงสุด: <b>${r.maxMin>0?r.maxMin+' นาที':'ไม่จำกัด'}</b></span><div class="seg" ${dis}>${[[5,'5'],[10,'10'],[15,'15'],[20,'20'],[0,'ไม่จำกัด']].map(([v,l])=>`<button class="${(r.maxMin||0)===v?'on':''}" onclick="A.maxMin(${v})">${l}</button>`).join('')}</div></div>
+ ${tg('auto','🔀 เล่นเพลงสุ่มต่อเมื่อคิวหมด','')}
  ${tg('approve','โหมดขออนุมัติเพลง','')}
  ${cloud?tg('locked','🔒 ล็อกห้อง','')+tg('voteSkip','🗳 โหวตข้ามเพลง','')+tg('chatOn','💬 เปิดแชตและอีโมจิในห้อง','',true):''}
  ${isPlayer()?`<div class="field"><span>คุณภาพวิดีโอ (เครื่องนี้)</span><div class="seg">${[['auto','อัตโนมัติ'],['480','480p'],['720','720p'],['1080','1080p']].map(([v,l])=>`<button class="${qs===v?'on':''}" onclick="A.quality('${v}')">${l}</button>`).join('')}</div></div>`:''}
@@ -583,6 +590,7 @@ async function resume(){
 
 /* ---------- ปุ่มต่างๆ ---------- */
 const A=window.A={
+ vol(v){LS.set('dew_vol',+v);if(yt&&ytReady){try{yt.setVolume(+v)}catch{}}},
  dragging(v){S.drag=v;clearTimeout(A._dt);if(v)A._dt=setTimeout(()=>{S.drag=false},8000)},
  seek(v){S.drag=false;act(r=>{if(!canPlay(r,S.me))return 'ห้องนี้ให้เฉพาะโฮสต์กดฟัง';if(!r.now)return;r.now.seek={id:Date.now(),to:+v};r.now.pos=+v})},
  fs(on){S.fs=on;const w=$('ytwrap');w.classList.toggle('fs',on);
@@ -604,7 +612,7 @@ const A=window.A={
  addHist(i){const H=LS.get('dew_hist',[]);if(H[i])addSongs([H[i]])},
  saveH(i){saveModal(LS.get('dew_hist',[])[i])},
  clearHist(){if(!confirm('ล้างประวัติเพลงของเครื่องนี้?'))return;LS.set('dew_hist',[]);renderBody()},
- tgl(k){act(r=>{if(!isMod(r,S.me))return;const cur=k==='chatOn'?r[k]!==false:!!r[k];r[k]=!cur})},
+ tgl(k){act(r=>{if(!isMod(r,S.me))return;const cur=k==='chatOn'?r[k]!==false:!!r[k];r[k]=!cur;if(k==='auto'&&r.auto&&!r.now)advance(r)})},
  maxMin(v){act(r=>{if(!isMod(r,S.me))return;r.maxMin=+v||0})},
  quality(v){LS.set('dew_q',v);if(yt&&ytReady&&QMAP[v]){try{yt.setPlaybackQuality(QMAP[v])}catch{}}toast('ตั้งคุณภาพ '+(v==='auto'?'อัตโนมัติ':v+'p')+' แล้ว (มีผลกับเพลงถัดไปชัดเจนที่สุด)');S.bodyTab=null;renderBody()},
  syncNow(){const r=S.R;if(r&&r.now&&yt&&ytReady&&unlocked){try{yt.seekTo(estPos(r),true)}catch{}toast('ซิงก์กับโฮสต์แล้ว')}else toast('กดเข้าร่วมดูก่อน')},
