@@ -65,7 +65,7 @@ input,select{font:inherit;color:var(--tx)}
 .item{display:flex;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid #0f2149}
 .item .n{width:18px;color:var(--mut);font-size:13px;text-align:center}
 .by{font-size:11px;color:var(--ac);background:#35c6ff1a;border-radius:6px;padding:1px 6px;margin-left:4px}
-.act{display:flex;gap:4px}
+.act{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .act button{width:34px;height:34px;border-radius:10px;background:var(--card2);font-size:14px}
 .act .go{background:var(--ac);color:#041029}
 .empty{text-align:center;color:var(--mut);padding:36px 20px;font-size:14px;line-height:1.7}
@@ -111,6 +111,15 @@ input,select{font:inherit;color:var(--tx)}
 .mq-i span{display:block;font-size:11px;margin-top:6px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @keyframes mq{to{transform:translateX(-50%)}}
 /* ===== จบส่วนอนิเมชั่นปกเพลง ===== */
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:55}
+.fl{position:absolute;bottom:110px;font-size:34px;animation:fl 3s ease-out forwards}
+@keyframes fl{0%{transform:translate(0,0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-55vh) scale(1.3);opacity:0}}
+.rx{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;justify-content:center}
+.rx button{background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:5px 10px;font-size:16px}
+.cs{margin-top:10px;font-size:12px;color:var(--mut);line-height:1.5}.cs b{color:var(--tx);font-weight:500}
+.cml{max-height:40vh;overflow:auto;margin:10px 0;font-size:13px}
+.cm{padding:5px 0;border-bottom:1px solid #0f2149}.cm button{margin-left:6px;color:var(--bad)}
+.chip{display:block;margin:10px auto 0;background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:12px;color:var(--mut)}
 @media (min-width:600px){#app{max-width:640px}.nav{max-width:640px}}
 @media (min-width:1000px){
  #app{max-width:1180px;padding-bottom:24px}
@@ -122,7 +131,7 @@ input,select{font:inherit;color:var(--tx)}
  #nav,#demo,#ytwrap,#nowc{min-width:0}
  #screen{max-width:520px;margin:0 auto}
 }
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.mq{overflow-x:auto;-webkit-mask-image:none;mask-image:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.fl{display:none}.mq{overflow-x:auto;-webkit-mask-image:none;mask-image:none}}
 </style>
 </head>
 <body>
@@ -139,6 +148,7 @@ input,select{font:inherit;color:var(--tx)}
   <nav class="nav" id="nav"></nav>
  </div>
 </div>
+<div id="fx"></div>
 <div id="toast"></div>
 <div id="modal"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -176,22 +186,40 @@ async function initCloud(){
   async create(r){await D.set(ref(r.code),r)},
   async mutate(fn){await D.runTransaction(ref(S.code),cur=>{if(cur===null)return cur;fn(cur);return cur})},
   sub(cb){return D.onValue(ref(S.code),s=>cb(s.val()))},
-  async remove(){await D.set(ref(S.code),null);try{await D.set(D.ref(d,'roomIndex/'+S.code),null)}catch{}},
+  async remove(){await D.set(ref(S.code),null);try{await D.set(D.ref(d,'roomIndex/'+S.code),null);await D.set(D.ref(d,'chat/'+S.code),null)}catch{}},
+  chatSub(code,onAdd,onDel){const q=D.query(D.ref(d,'chat/'+code),D.limitToLast(40));const u1=D.onChildAdded(q,x=>onAdd(x.key,x.val()));const u2=D.onChildRemoved(q,x=>onDel(x.key));return()=>{u1();u2()}},
+  async chatPush(code,m){await D.push(D.ref(d,'chat/'+code),m)},
+  async chatDel(code,k){await D.remove(D.ref(d,'chat/'+code+'/'+k))},
   async getVid(k){try{return (await D.get(D.ref(d,'vidCache/'+k))).val()}catch{return null}},
   async setVid(k,v){try{await D.set(D.ref(d,'vidCache/'+k),v)}catch{}},
   async touch(c){try{await D.set(D.ref(d,'roomIndex/'+c),Date.now())}catch{}},
   async sweep(){try{const s=(await D.get(D.ref(d,'roomIndex'))).val()||{};const old=Object.entries(s).filter(([c,t])=>Date.now()-(+t||0)>EXPIRE).slice(0,25);
-   for(const [c] of old){await D.set(ref(c),null);await D.set(D.ref(d,'roomIndex/'+c),null)}return old.length}catch{return 0}}};
+   for(const [c] of old){await D.set(ref(c),null);await D.set(D.ref(d,'roomIndex/'+c),null);try{await D.set(D.ref(d,'chat/'+c),null)}catch{}}return old.length}catch{return 0}}};
 }
 const EXPIRE=3*86400000;
 const STARTERS=[
  {id:'st_bodyslam',name:'Bodyslam / พี่ตูน',emoji:'🎸',songs:[
-  {t:'สักวันฉันจะดีพอ',a:'Bodyslam'},{t:'นาฬิกาตาย',a:'Bodyslam'},{t:'งมงาย',a:'Bodyslam'},{t:'อกหัก',a:'Bodyslam'},{t:'แสงสุดท้าย',a:'Bodyslam'},
-  {t:'ความรักทำให้คนตาบอด',a:'Bodyslam'},{t:'คราม',a:'Bodyslam'},{t:'ความเชื่อ',a:'Bodyslam'},{t:'คนที่ถูกรัก',a:'Bodyslam'},{t:'แผลเป็น',a:'Bodyslam'},{t:'ก้าวคนละก้าว',a:'Toon Bodyslam'}]},
+  {t:"สักวันฉันจะดีพอ",a:'Bodyslam',v:'jtagXiW4luw'},
+  {t:"นาฬิกาตาย",a:'Bodyslam',v:'mYlBqv7ctus'},
+  {t:"งมงาย",a:'Bodyslam',v:'RPMIk8bp4xA'},
+  {t:"อกหัก",a:'Bodyslam',v:'1MQk_2_JBBY'},
+  {t:"แสงสุดท้าย",a:'Bodyslam',v:'SZ6p1Pe-2do'},
+  {t:"ความรักทำให้คนตาบอด",a:'Bodyslam',v:'FwdMlR83T-I'},
+  {t:"คราม",a:'Bodyslam',v:'5XA6dAACvO8'},
+  {t:"ความเชื่อ",a:'Bodyslam',v:'ff7ao5s0heQ'},
+  {t:"คนที่ถูกรัก",a:'Bodyslam',v:'9BYZkl2VbsE'},
+  {t:"ความรัก",a:'Bodyslam',v:'XZp9BOjvD7o'}]},
  {id:'st_weeknd',name:'The Weeknd',emoji:'🌙',songs:[
-  {t:'Blinding Lights',a:'The Weeknd',v:'4NRXx6U8ABQ'},{t:'Starboy',a:'The Weeknd',v:'34Na4j8AVgA'},{t:'Save Your Tears',a:'The Weeknd',v:'XXYlFuWEuKI'},
-  {t:"Can't Feel My Face",a:'The Weeknd',v:'KEI4qSrkPAs'},{t:'The Hills',a:'The Weeknd',v:'yzTuBuRdAyA'},{t:'I Feel It Coming',a:'The Weeknd'},
-  {t:'Die For You',a:'The Weeknd'},{t:'Earned It',a:'The Weeknd'},{t:'Heartless',a:'The Weeknd'},{t:'Take My Breath',a:'The Weeknd'}]}];
+  {t:"Blinding Lights",a:'The Weeknd',v:'fHI8X4OXluQ'},
+  {t:"Starboy",a:'The Weeknd',v:'Rif-RTvmmss'},
+  {t:"Save Your Tears",a:'The Weeknd',v:'XXYlFuWEuKI'},
+  {t:"Can't Feel My Face",a:'The Weeknd',v:'KEI4qSrkPAs'},
+  {t:"The Hills",a:'The Weeknd',v:'yzTuBuRdAyA'},
+  {t:"I Feel It Coming",a:'The Weeknd',v:'qFLhGq0060w'},
+  {t:"Die For You",a:'The Weeknd',v:'YQ-qToZUybM'},
+  {t:"Earned It",a:'The Weeknd',v:'xe_iCkFsQKE'},
+  {t:"Heartless",a:'The Weeknd',v:'1DpH-icPpl0'},
+  {t:"Take My Breath",a:'The Weeknd',v:'rhTl_OyehF8'}]}];
 const ALL=STARTERS.flatMap(x=>x.songs);
 const VC=LS.get('dew_vid',{}),CV=LS.get('dew_cov',{});
 const vkey=k=>{let x=0,y=7;for(const c of k){x=(x*31+c.charCodeAt(0))>>>0;y=(y*131+c.charCodeAt(0))>>>0}return 'v'+x.toString(36)+y.toString(36)};
@@ -201,6 +229,7 @@ async function ytSearchRaw(q,n){
  const rs=await fetch(u),j=await rs.json();if(!rs.ok)throw new Error((j.error&&j.error.message)||'error');
  return (j.items||[]).map(i=>({vid:i.id.videoId,t:dec(i.snippet.title),a:dec(i.snippet.channelTitle)}))}
 async function resolveSong(s){
+ if(s.v)return{vid:s.v,t:s.t,a:s.a};
  const k=s.a+'|'+s.t;
  if(VC[k])return{vid:VC[k],t:s.t,a:s.a};
  if(cloudBE){const sv=await cloudBE.getVid(vkey(k));if(sv){VC[k]=sv;LS.set('dew_vid',VC);return{vid:sv,t:s.t,a:s.a}}}
@@ -217,7 +246,10 @@ function fillCovers(){document.querySelectorAll('img[data-cv]:not([src])').forEa
 function marquee(list,pref){
  const it=list.map((s,i)=>`<button class="mq-i" onclick="A.mq('${pref}',${i})"><img data-cv="${esc(s.a)}|${esc(s.t)}" alt="" style="background:hsl(${hue(s.t)} 55% 35%)"><span>${esc(s.t)}</span></button>`).join('');
  return `<div class="mq"><div class="mq-track">${it}${it}</div></div>`}
-const norm=r=>{r.admins=r.admins||{};r.queue=r.queue||[];r.history=r.history||[];r.users=r.users||{};return r};
+const norm=r=>{r.admins=r.admins||{};r.queue=r.queue||[];r.history=r.history||[];r.users=r.users||{};r.banned=r.banned||{};r.pending=r.pending||[];r.playlists=r.playlists||[];r.playlists.forEach(l=>{l.songs=l.songs||[]});if(r.maxMin===undefined)r.maxMin=10;if(r.chatOn===undefined)r.chatOn=true;return r};
+const YTRE=/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([\w-]{11})/g;
+async function fetchLink(v){let t='วิดีโอ YouTube',a='';try{const rs=await fetch('https://www.youtube.com/oembed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+v)+'&format=json');if(rs.ok){const j=await rs.json();t=j.title||t;a=j.author_name||''}}catch{}return{vid:v,t,a}}
+async function getDurs(ids){const o={};if(!CFG.youtubeApiKey||!ids.length)return o;try{const rs=await fetch('https://www.googleapis.com/youtube/v3/videos?'+new URLSearchParams({part:'contentDetails',id:ids.join(','),key:CFG.youtubeApiKey})),j=await rs.json();for(const i of j.items||[]){const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(i.contentDetails.duration||'');if(m)o[i.id]=(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0)}}catch{}return o}
 async function act(fn){let err=null;await backend.mutate(r=>{norm(r);err=fn(r)||null});if(err)toast(err);return err}
 
 /* ---------- กติกาห้อง ---------- */
@@ -229,14 +261,17 @@ const fmtCd=s=>s>=60&&s%60===0?(s/60)+' นาที':s+' วินาที';
 const nameOf=(r,id)=>(r.users[id]&&r.users[id].name)||'?';
 const canAdd=(r,id)=>{const u=r.users[id];return !!u&&!u.muted&&(r.addBy==='all'||isMod(r,id))};
 const canPlay=(r,id)=>r.playBy==='all'||isMod(r,id);
-const mine=(r,id)=>r.queue.filter(q=>q.by===id).length;
+const mine=(r,id)=>r.queue.filter(q=>q.by===id).length+(r.pending||[]).filter(q=>q.by===id).length;
+const quotaHTML=r=>{const id=S.me;if(!r.users[id])return '';const c=cdLeft(r,id);let q;
+ if(isMod(r,id)||!(r.limit>0))q='เพิ่มเพลงได้ไม่จำกัด';else{const m=mine(r,id);q=m>=r.limit?`โควต้าเต็มแล้ว (${m}/${r.limit}) รอเพลงของคุณถูกเล่นก่อน`:`คุณเหลืออีก <b>${r.limit-m}</b> เพลง (ใช้แล้ว ${m}/${r.limit})`}
+ return '🎟 '+q+(c>0?` · ⏳ รออีก ${c} วินาที`:'')};
+const voteNeed=r=>{const on=Object.entries(r.users).filter(([id,u])=>id===S.me||(u.seen&&Date.now()-u.seen<150000)).length;return Math.max(1,Math.ceil(on/2))};
 function ordered(r){
  if(r.order!=='rr')return [...r.queue].sort((a,b)=>(b.top?1:0)-(a.top?1:0));
  const c={};const L=r.queue.map((q,i)=>{c[q.by]=(c[q.by]||0)+1;return{q,i,rd:c[q.by]}});
  L.sort((x,y)=>(y.q.top?1:0)-(x.q.top?1:0)||x.rd-y.rd||x.i-y.i);return L.map(x=>x.q)}
 function advance(r){
- if(r.now){r.history.push({vid:r.now.vid,t:r.now.t,a:r.now.a,by:r.now.by,bad:!!r.now.bad});r.history=r.history.slice(-50)}
- const o=ordered(r);
+  const o=ordered(r);
  if(!o.length){r.now=null;r.playing=false;return}
  const q=o[0];r.queue=r.queue.filter(x=>x.qid!==q.qid);
  r.n=(r.n||0)+1;r.now={vid:q.vid,t:q.t,a:q.a,by:q.by,pos:0,n:r.n};r.playing=true}
@@ -244,6 +279,7 @@ const thumb=(vid,c='')=>`<img class="th ${c}" loading="lazy" src="https://i.ytim
 const avatar=n=>`<div class="th sm av" style="background:hsl(${hue(n)} 60% 40%)">${esc([...String(n)][0]||'?')}</div>`;
 
 /* ---------- ตัวเล่น YouTube (ทำงานเฉพาะเครื่องเล่นเสียง) ---------- */
+const QMAP={auto:'default','480':'large','720':'hd720','1080':'hd1080'};
 let yt=null,ytReady=false,ytLoading=false,curKey=null,unlocked=false,lastSeek=null;
 const isPlayer=()=>S.mode==='local'||!!(S.R&&(S.R.watch||(isHost(S.R,S.me)&&S.playerOn)));
 const estPos=r=>(r.now.pos||0)+(r.playing?(Date.now()-S.posRecv)/1000:0);
@@ -257,16 +293,22 @@ function syncPlayer(){
  if(!isPlayer()||!ytReady||!unlocked||!S.R)return;
  const r=S.R;
  if(!r.now){curKey=null;try{yt.stopVideo()}catch{}return}
- if(curKey!==r.now.n){curKey=r.now.n;{const sp=estPos(r);yt.loadVideoById(r.now.vid,sp>3?sp:0)};lastSeek=r.now.seek?r.now.seek.id:null}
+ if(curKey!==r.now.n){curKey=r.now.n;{const sp=estPos(r);yt.loadVideoById({videoId:r.now.vid,startSeconds:sp>3?sp:0,suggestedQuality:QMAP[LS.get('dew_q','auto')]||'default'})};lastSeek=r.now.seek?r.now.seek.id:null}
  else if(r.now.seek&&r.now.seek.id!==lastSeek){lastSeek=r.now.seek.id;try{yt.seekTo(r.now.seek.to,true)}catch{}}
  let st=-1;try{st=yt.getPlayerState()}catch{}
  if(r.playing&&st!==1&&st!==3)yt.playVideo();
  if(!r.playing&&st===1)yt.pauseVideo();
 }
+const isWriter=()=>isPlayer()&&!!S.R&&(!S.R.watch||isHost(S.R,S.me));
 function onYT(e){
- if(e.data===5&&isPlayer()&&S.R&&S.R.playing){try{yt.playVideo()}catch{}}
- if(e.data===1&&isPlayer()&&S.R&&S.R.now&&S.R.now.n===curKey&&!S.R.now.dur&&(!S.R.watch||isHost(S.R,S.me))){const k=curKey,p=yt.getCurrentTime(),d=yt.getDuration();act(r=>{if(r.now&&r.now.n===k){r.now.pos=p;r.now.dur=d}})}
- if(e.data===0&&isPlayer()&&S.R&&S.R.now&&S.R.now.n===curKey){const k=curKey;act(r=>{if(r.now&&r.now.n===k)advance(r)})}
+ const r=S.R;
+ if(e.data===5&&isPlayer()&&r&&r.playing){try{yt.playVideo()}catch{}}
+ if(e.data===1&&isPlayer()&&r&&r.now&&r.now.n===curKey){
+  const q=LS.get('dew_q','auto');if(q!=='auto'&&QMAP[q]){try{yt.setPlaybackQuality(QMAP[q])}catch{}}
+  if(isWriter()){const k=curKey;let p=0,d=0;try{p=yt.getCurrentTime();d=yt.getDuration()}catch{}
+   if(r.maxMin>0&&d>r.maxMin*60+5){toast('ข้ามเพลงที่ยาวเกิน '+r.maxMin+' นาที');act(x=>{if(x.now&&x.now.n===k){x.now.bad=true;advance(x)}});return}
+   if(d>0&&(!r.now.dur||d>r.now.dur))act(x=>{if(x.now&&x.now.n===k){x.now.pos=p;x.now.dur=d}})}}
+ if(e.data===0&&isPlayer()&&r&&r.now&&r.now.n===curKey){const k=curKey;act(x=>{if(x.now&&x.now.n===k)advance(x)})}
 }
 function onYTErr(){
  const k=curKey;toast('เพลงนี้เจ้าของไม่อนุญาตให้ฝังเล่น ข้ามให้แล้ว');
@@ -274,15 +316,20 @@ function onYTErr(){
 }
 async function keepAwake(){try{if(navigator.wakeLock)await navigator.wakeLock.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&unlocked)keepAwake()});
-setInterval(()=>{ /* เครื่องเล่นรายงานตำแหน่งเพลงให้เครื่องอื่นเห็นทุก 5 วินาที */
- if(!isPlayer()||!unlocked||!ytReady||!S.R||!S.R.now||!S.R.playing||curKey!==S.R.now.n)return;
+let tickN=0;
+setInterval(()=>{ /* ทุก 1 วินาที: รายงานตำแหน่ง (3-5 วิ) ซิงก์คนดู และ heartbeat โหวตข้าม */
+ tickN++;const r=S.R;
+ if(S.mode==='cloud'&&r&&r.voteSkip&&tickN%60===0&&r.users[uid])act(x=>{if(x.users[uid])x.users[uid].seen=Date.now()});
+ if(!isPlayer()||!unlocked||!ytReady||!r||!r.now||!r.playing||curKey!==r.now.n)return;
+ if(tickN%(r.watch?3:5))return;
  let st=-1;try{st=yt.getPlayerState()}catch{}
  if(st===2||st===5||st===-1){try{yt.playVideo()}catch{}return}
  if(st!==1)return;
- if(S.R.watch&&!isHost(S.R,S.me)){const est=estPos(S.R),cur=yt.getCurrentTime();if(Math.abs(cur-est)>4)try{yt.seekTo(est,true)}catch{}return}
- const k=curKey,p=yt.getCurrentTime(),d=yt.getDuration();
- act(r=>{if(r.now&&r.now.n===k){r.now.pos=p;r.now.dur=d}});
-},5000);
+ let cur=0,d=0;try{cur=yt.getCurrentTime();d=yt.getDuration()}catch{return}
+ if(r.now.dur&&Math.abs(d-r.now.dur)>3)return; /* ความยาวไม่ตรง = กำลังเล่นโฆษณา อย่าซิงก์/อย่ารายงาน */
+ if(r.watch&&!isHost(r,S.me)){const est=estPos(r);if(Math.abs(cur-est)>2.5)try{yt.seekTo(est,true)}catch{}return}
+ const k=curKey;act(x=>{if(x.now&&x.now.n===k){x.now.pos=cur;if(d>(x.now.dur||0))x.now.dur=d}});
+},1000);
 function elapsed(){
  const r=S.R;if(!r||!r.now)return 0;
  if(isPlayer()&&ytReady&&unlocked&&curKey===r.now.n){try{return yt.getCurrentTime()}catch{}}
@@ -291,7 +338,7 @@ function duration(){
  const r=S.R;if(!r||!r.now)return 0;
  if(isPlayer()&&ytReady&&unlocked&&curKey===r.now.n){try{const d=yt.getDuration();if(d>0)return d}catch{}}
  return r.now.dur||0}
-setInterval(()=>{const r=S.R;if(r&&S.tab==='search'&&$('sbn')){const b=bannerHTML(r);if($('sbn').innerHTML!==b)$('sbn').innerHTML=b}if(!r||!r.now)return;const d=duration(),e=elapsed();
+setInterval(()=>{const r=S.R;if(r)document.querySelectorAll('.qbar').forEach(e=>{const h=quotaHTML(r);if(e.innerHTML!==h)e.innerHTML=h});if(r&&S.tab==='search'&&$('sbn')){const b=bannerHTML(r);if($('sbn').innerHTML!==b)$('sbn').innerHTML=b}if(!r||!r.now)return;const d=duration(),e=elapsed();
  const t=$('pt');if(t)t.textContent=fmt(e);const pd=$('pd');if(pd&&d)pd.textContent=fmt(d);
  for(const id of ['sk','sk2']){const s=$(id);if(s&&!S.drag){s.max=Math.max(1,Math.floor(d));s.value=Math.floor(e);s.disabled=!(d&&canPlay(r,S.me))}}
  const ft=$('fst');if(ft)ft.textContent=fmt(e);const fd=$('fsd');if(fd)fd.textContent=d?fmt(d):'';const fp=$('fsplay');if(fp)fp.textContent=r.playing?'⏸':'▶'},500);
@@ -326,49 +373,55 @@ function renderRoom(){
  const r=S.R,pl=isPlayer();
  $('screen').hidden=true;$('room').hidden=false;
  $('ytwrap').hidden=!pl;$('unlock').style.display=(pl&&!unlocked)?'grid':'none';
- $('top').innerHTML=`<div><h2>${esc(r.name)}</h2><small><span class="dot"></span>${Object.keys(r.users).length} คนในห้อง${S.mode==='cloud'?' · รหัส '+esc(r.code)+(r.watch?' · 🎬 ดูด้วยกัน':''):' · โหมดเครื่องเดียว'}</small></div>${S.mode==='cloud'?'<button class="btn ghost sm" onclick="A.share()">QR / แชร์</button>':''}`;
+ $('unlock').innerHTML=r.watch?'<div><button class="btn" onclick="A.unlock()">▶ เข้าร่วมดูพร้อมเพื่อน</button><p>แตะครั้งเดียวเพื่อเริ่มดู ภาพและเสียงจะเล่นบนเครื่องนี้</p></div>':'<div><button class="btn" onclick="A.unlock()">🔊 แตะเพื่อเริ่มเปิดเสียง</button><p>เครื่องนี้คือเครื่องเล่นเสียง ต้องแตะครั้งเดียวก่อนเบราว์เซอร์จะยอมเล่น</p></div>';
+ $('top').innerHTML=`<div><h2>${esc(r.name)}</h2><small><span class="dot"></span>${Object.keys(r.users).length} คนในห้อง${S.mode==='cloud'?' · รหัส '+esc(r.code)+(r.watch?' · 🎬 ดูด้วยกัน':'')+(r.locked?' · 🔒 ล็อก':''):' · โหมดเครื่องเดียว'}</small></div>${S.mode==='cloud'?'<button class="btn ghost sm" onclick="A.share()">QR / แชร์</button>':''}`;
  $('demo').innerHTML=S.mode==='local'&&Object.keys(r.users).length>1?`<div class="demo">📱 ตอนนี้คนถือมือถือ: <select onchange="A.who(this.value)">${Object.entries(r.users).map(([id,u])=>`<option value="${id}" ${id===S.me?'selected':''}>${esc(u.name)}${isHost(r,id)?' (โฮสต์)':''}</option>`).join('')}</select></div>`:'';
  renderNow();renderBody();
- $('nav').innerHTML=[['queue','🎵','คิว',r.queue.length],['search','🔍','ค้นหา',0],['lists','📚','เพลย์ลิสต์',0],['people','👥','คนในห้อง',0],['set','⚙️','ตั้งค่า',0]].map(([k,i,l,n])=>`<button class="${S.tab===k?'on':''}" onclick="A.tab('${k}')"><span>${i}</span>${l}${n?`<em>${n}</em>`:''}</button>`).join('');
+ $('nav').innerHTML=[['queue','🎵','คิว',r.queue.length+(isMod(r,S.me)?r.pending.length:0)],['search','🔍','ค้นหา',0],['lists','📚','เพลย์ลิสต์',0],['people','👥','คนในห้อง',0],['set','⚙️','ตั้งค่า',0]].map(([k,i,l,n])=>`<button class="${S.tab===k?'on':''}" onclick="A.tab('${k}')"><span>${i}</span>${l}${n?`<em>${n}</em>`:''}</button>`).join('');
 }
 function renderNow(){
  const r=S.R,n=r.now,cp=canPlay(r,S.me);
  if(S.drag&&$('sk'))return;
- if(!n){$('nowc').innerHTML='<div class="now"><div class="lbl"><span>กำลังเล่น</span><span>ว่าง</span></div><div class="empty" style="padding:14px">ยังไม่มีเพลง เพิ่มเพลงเข้าคิวได้เลย</div></div>';return}
- const d=duration();
+ const cb='<div id="chatbox"></div>';
+ if(!n){$('nowc').innerHTML='<div class="now"><div class="lbl"><span>กำลังเล่น</span><span>ว่าง</span></div><div class="empty" style="padding:14px">ยังไม่มีเพลง เพิ่มเพลงเข้าคิวได้เลย</div>'+cb+'</div>';renderChat();return}
+ const d=duration(),vc=r.votes&&r.votes.n===n.n?Object.keys(r.votes.by||{}).length:0;
  $('nowc').innerHTML=`<div class="now"><div class="lbl"><span>${r.playing?'▶ กำลังเล่น':'⏸ หยุดชั่วคราว'}${isPlayer()?'':' · เสียงออกที่เครื่องโฮสต์'}</span><span>เพิ่มโดย ${esc(nameOf(r,n.by))}</span></div>
  <div class="row">${thumb(n.vid)}<div class="ti"><b>${esc(n.t)}</b><small>${esc(n.a)}</small></div></div>
  <input type="range" class="sk" id="sk" min="0" max="${Math.max(1,Math.floor(d))}" step="1" value="${Math.floor(elapsed())}" ${cp&&d?'':'disabled'} oninput="A.dragging(true)" onchange="A.seek(this.value)">
  <div class="times"><span id="pt">${fmt(elapsed())}</span><span id="pd">${d?fmt(d):''}</span></div>
- <div class="ctl"><button class="main" onclick="A.toggle()" ${cp?'':'disabled'}>${r.playing?'⏸':'▶'}</button><button onclick="A.skip()" ${cp?'':'disabled'}>⏭</button>${isPlayer()?'<button onclick="A.fs(true)" title="เต็มจอ">⛶</button>':''}<button onclick="A.save(\'now\')" title="บันทึกลงเพลย์ลิสต์">💾</button></div>
- ${cp?'':'<p class="hint" style="text-align:center">ห้องนี้ให้เฉพาะโฮสต์กดฟัง</p>'}</div>`}
+ <div class="ctl"><button class="main" onclick="A.toggle()" ${cp?'':'disabled'}>${r.playing?'⏸':'▶'}</button><button onclick="A.skip()" ${cp?'':'disabled'}>⏭</button>${isPlayer()?'<button onclick="A.fs(true)" title="เต็มจอ">⛶</button>':''}${r.watch&&!isHost(r,S.me)?'<button onclick="A.syncNow()" title="ซิงก์กับโฮสต์">🔄</button>':''}<button onclick="A.save(\'now\')" title="บันทึกลงเพลย์ลิสต์">💾</button></div>
+ ${r.voteSkip&&S.mode==='cloud'&&!cp?`<button class="btn ghost sm" style="display:block;margin:10px auto 0" onclick="A.vote()">🗳 โหวตข้ามเพลง (${vc}/${voteNeed(r)})</button>`:''}
+ ${cp?'':'<p class="hint" style="text-align:center">ห้องนี้ให้เฉพาะโฮสต์กดฟัง</p>'}
+ ${r.watch&&!isHost(r,S.me)?'<p class="hint" style="text-align:center">ถ้าภาพเลื่อนไม่ตรงกับโฮสต์ (เช่นโฆษณาจบไม่พร้อมกัน) กด 🔄</p>':''}${cb}</div>`;renderChat()}
 function renderBody(){
  const r=S.R,t=S.tab;
  if(t==='search'){
-  if(S.bodyTab!=='search'){S.bodyTab='search';$('body').innerHTML=`<div id="sbn"></div><div class="search"><form onsubmit="A.search(event)"><input id="qs" placeholder="ค้นชื่อเพลง หรือวางลิงก์ YouTube" enterkeyhint="search" value="${esc(S.q||'')}"><button class="btn sm" style="flex:none">ค้นหา</button></form></div><div class="sec" style="padding:12px 16px 0"><b>เพลงแนะนำ</b><span>แตะปกเพื่อเพิ่ม</span></div>${marquee(ALL,'all')}<div id="res"></div><p class="note">กดปุ่มค้นหาหรือ Enter เพื่อค้น (แต่ละครั้งกินโควตา YouTube API ฟรี ประมาณ 100 ครั้งต่อวัน) การวางลิงก์ไม่กินโควตา</p>`}
+  if(S.bodyTab!=='search'){S.bodyTab='search';$('body').innerHTML=`<div id="sbn"></div><div class="search"><form onsubmit="A.search(event)"><input id="qs" placeholder="ค้นชื่อเพลง หรือวางลิงก์ YouTube" enterkeyhint="search" value="${esc(S.q||'')}"><button class="btn sm" style="flex:none">ค้นหา</button></form></div><div class="sec" style="padding:12px 16px 0"><b>เพลงแนะนำ</b><span>แตะปกเพื่อเพิ่ม</span></div>${marquee(ALL,'all')}<div id="res"></div><p class="note">กดปุ่มค้นหาหรือ Enter เพื่อค้น (แต่ละครั้งกินโควตา YouTube API ฟรี ประมาณ 100 ครั้งต่อวัน) การวางลิงก์ไม่กินโควตา ห้องนี้จำกัดความยาววิดีโอ: ดูที่แท็บตั้งค่า</p>`}
   renderRes();fillCovers();return}
  S.bodyTab=t;
- if(document.activeElement&&['nl','np','cdc'].includes(document.activeElement.id))return;
+ if(document.activeElement&&['nl','np','cdc','rl','rn'].includes(document.activeElement.id))return;
  $('body').innerHTML=t==='queue'?queueHTML(r):t==='lists'?listsHTML(r):t==='people'?peopleHTML(r):settingsHTML(r);fillCovers();
 }
 function bannerHTML(r){
- const id=S.me;
- if(!canAdd(r,id))return `<div class="banner">${r.users[id]&&r.users[id].muted?'โฮสต์ปิดสิทธิ์เพิ่มเพลงของคุณอยู่':'ห้องนี้ให้เฉพาะโฮสต์เพิ่มเพลง'}</div>`;
- const c=cdLeft(r,id);return c>0?`<div class="banner">⏳ รออีก ${c} วินาทีจึงเพิ่มเพลงต่อได้</div>`:''}
+ const id=S.me;let h='';
+ if(!canAdd(r,id))h=`<div class="banner">${r.users[id]&&r.users[id].muted?'โฮสต์ปิดสิทธิ์เพิ่มเพลงของคุณอยู่':'ห้องนี้ให้เฉพาะโฮสต์เพิ่มเพลง'}</div>`;
+ else if(r.approve&&!isMod(r,id))h='<div class="banner" style="background:#35c6ff1a;border-color:#35c6ff55;color:#bfe9ff">ห้องนี้ต้องให้โฮสต์/แอดมินอนุมัติก่อน เพลงถึงจะเข้าคิว</div>';
+ return h+`<div class="note qbar" style="margin:6px 16px">${quotaHTML(r)}</div>`}
 function renderRes(){
  const r=S.R,box=$('res');if(!box)return;
  const ok=canAdd(r,S.me);
  $('sbn').innerHTML=bannerHTML(r);
- box.innerHTML=(S.rnote?`<div class="empty">${esc(S.rnote)}</div>`:'')+S.res.map((s,i)=>{const inQ=r.queue.some(q=>q.vid===s.vid)||(r.now&&r.now.vid===s.vid);
-  return `<div class="item">${thumb(s.vid,'sm')}<div class="ti"><b>${esc(s.t)}</b><small>${esc(s.a)}</small></div><button class="mini" onclick="A.save(${i})">💾</button><button class="btn sm" ${inQ||!ok?'disabled':''} onclick="A.add(${i})">${inQ?'อยู่ในคิว':'+ เพิ่ม'}</button></div>`}).join('');
+ box.innerHTML=(S.rnote?`<div class="empty">${esc(S.rnote)}</div>`:'')+S.res.map((s,i)=>{const inQ=r.queue.some(q=>q.vid===s.vid)||r.pending.some(q=>q.vid===s.vid)||(r.now&&r.now.vid===s.vid),lg=s.d&&r.maxMin>0&&s.d>r.maxMin*60;
+  return `<div class="item">${thumb(s.vid,'sm')}<div class="ti"><b>${esc(s.t)}</b><small>${esc(s.a)}${s.d?' · '+fmt(s.d):''}</small></div><button class="mini" onclick="A.save(${i})">💾</button><button class="btn sm" ${inQ||!ok||lg?'disabled':''} onclick="A.add(${i})">${lg?'ยาวเกิน':inQ?'อยู่ในคิว':'+ เพิ่ม'}</button></div>`}).join('');
 }
 function queueHTML(r){
- const me=S.me,mod=isMod(r,me),o=ordered(r);
- const tabs=`<div class="pad" style="padding-bottom:0"><div class="seg"><button class="${S.qview==='hist'?'':'on'}" onclick="A.qv('queue')">คิว (${o.length})</button><button class="${S.qview==='hist'?'on':''}" onclick="A.qv('hist')">ประวัติเพลง (${r.history.length})</button></div></div>`;
+ const me=S.me,mod=isMod(r,me),o=ordered(r),GH=LS.get('dew_hist',[]);
+ const tabs=`<div class="pad" style="padding-bottom:0"><div class="seg"><button class="${S.qview==='hist'?'':'on'}" onclick="A.qv('queue')">คิว (${o.length})</button><button class="${S.qview==='hist'?'on':''}" onclick="A.qv('hist')">ประวัติเพลง (${GH.length})</button></div></div><div class="note qbar" style="margin:8px 16px 0">${quotaHTML(r)}</div>`;
  if(S.qview==='hist'){
-  const H=[...r.history].reverse();
-  return tabs+'<div class="sec"><b>เพลงที่ฟังแล้ว</b><span>กด + เพื่อเพิ่มเข้าคิวอีกครั้ง</span></div>'+(H.length?H.map((q,i)=>`<div class="item">${thumb(q.vid,'sm')}<div class="ti"><b>${esc(q.t)}</b><small>${esc(q.a)} · ${esc(nameOf(r,q.by))}${q.bad?' · เล่นไม่ได้':''}</small></div><div class="act"><button onclick="A.saveH(${i})">💾</button><button class="go" onclick="A.addHist(${i})">+</button></div></div>`).join(''):'<div class="empty">ยังไม่มีเพลงที่ฟังแล้ว</div>')}
- let h=tabs+`<div class="sec"><span><b>คิวถัดไป</b> · ${o.length} เพลง</span><span>${mod?'ไม่จำกัด':`ของคุณ ${mine(r,me)}/${limTxt(r)}`}</span></div>`;
+  return tabs+'<div class="sec"><b>50 เพลงล่าสุดที่เล่น</b><button onclick="A.clearHist()" style="color:var(--mut);font-size:12px">ล้าง</button></div><p class="note" style="margin-top:0">เก็บไว้ในเครื่องนี้ ออกจากห้องหรือปิดเว็บก็ยังอยู่ กด + เพื่อเพิ่มเข้าคิว</p>'+(GH.length?GH.map((q,i)=>`<div class="item">${thumb(q.vid,'sm')}<div class="ti"><b>${esc(q.t)}</b><small>${esc(q.a)}</small></div><div class="act"><button onclick="A.saveH(${i})">💾</button><button class="go" onclick="A.addHist(${i})">+</button></div></div>`).join(''):'<div class="empty">ยังไม่มีเพลงที่เล่น</div>')}
+ const pend=r.pending.filter(p=>mod||p.by===me);
+ let h=tabs+`<div class="sec"><span><b>คิวถัดไป</b> · ${o.length} เพลง</span><span></span></div>`;
+ if(pend.length)h+=`<div class="sec" style="padding-top:4px"><b>⏳ รออนุมัติ</b><span>${pend.length} เพลง</span></div>`+pend.map(p=>`<div class="item">${thumb(p.vid,'sm')}<div class="ti"><b>${esc(p.t)}</b><small>${esc(p.a)}<span class="by">${esc(nameOf(r,p.by))}</span></small></div><div class="act">${mod?`<button class="go" onclick="A.approve('${p.qid}')">✓</button>`:''}${(mod||p.by===me)?`<button onclick="A.reject('${p.qid}')">✕</button>`:''}</div></div>`).join('');
  if(!o.length)h+='<div class="empty">คิวว่าง 🎶<br>ไปแท็บ “ค้นหา” แล้วเพิ่มเพลงกันเลย</div>';
  h+=o.map((q,i)=>`<div class="item"><div class="n">${i+1}</div>${thumb(q.vid,'sm')}<div class="ti"><b>${esc(q.t)}</b><small>${esc(q.a)}<span class="by">${esc(nameOf(r,q.by))}</span>${q.top?'<span class="by" style="color:var(--ac2)">เพลงถัดไป</span>':''}</small></div>
  <div class="act"><button onclick="A.saveQ('${q.qid}')">💾</button>${canPlay(r,me)?`<button class="go" onclick="A.play('${q.qid}')">▶</button>`:''}${mod&&i>0?`<button onclick="A.top('${q.qid}')">⤒</button>`:''}${(mod||q.by===me)?`<button onclick="A.rm('${q.qid}')">✕</button>`:''}</div></div>`).join('');
@@ -377,18 +430,21 @@ function queueHTML(r){
 function peopleHTML(r){
  const host=isHost(r,S.me),mod=isMod(r,S.me),local=S.mode==='local';
  const BS='style="width:auto;padding:0 10px;font-size:12px"';
- const rows=Object.entries(r.users).map(([id,p])=>`<div class="mem">${avatar(p.name)}<div class="ti"><b>${esc(p.name)} ${isHost(r,id)?'<span class="by">โฮสต์</span>':''}${r.admins[id]?'<span class="by" style="color:var(--ac2)">แอดมิน</span>':''}${p.muted?'<span class="by" style="color:var(--bad)">ถูกปิดสิทธิ์</span>':''}</b><small>${isMod(r,id)?'ไม่จำกัด':`คิว ${mine(r,id)}/${limTxt(r)}`}</small></div><div class="act">
+ const rows=Object.entries(r.users).map(([id,p])=>`<div class="mem">${avatar(p.name)}<div class="ti"><b>${esc(p.name)} ${isHost(r,id)?'<span class="by">โฮสต์</span>':''}${r.admins[id]?'<span class="by" style="color:var(--ac2)">แอดมิน</span>':''}${p.muted?'<span class="by" style="color:var(--bad)">ถูกปิดสิทธิ์</span>':''}${p.cmuted?'<span class="by" style="color:var(--bad)">ปิดแชต</span>':''}</b><small>${isMod(r,id)?'ไม่จำกัด':`คิว ${mine(r,id)}/${limTxt(r)}`}</small></div><div class="act">
   ${(id===S.me||(local&&mod))?`<button ${BS} onclick="A.rename('${id}')">เปลี่ยนชื่อ</button>`:''}
   ${host&&!isHost(r,id)?`<button ${BS} onclick="A.admin('${id}')">${r.admins[id]?'ถอดแอดมิน':'ตั้งแอดมิน'}</button>`:''}
   ${mod&&!isMod(r,id)?`<button ${BS} onclick="A.mute('${id}')">${p.muted?'เปิดสิทธิ์':'ปิดสิทธิ์'}</button>`:''}
-  ${local&&mod&&!isHost(r,id)?`<button ${BS} onclick="A.rmPerson('${id}')">✕</button>`:''}</div></div>`).join('');
+  ${local&&mod&&!isHost(r,id)?`<button ${BS} onclick="A.rmPerson('${id}')">✕</button>`:''}
+  ${!local&&mod&&!isMod(r,id)?`<button ${BS} onclick="A.cmute('${id}')">${p.cmuted?'เปิดแชต':'ปิดแชต'}</button><button ${BS} onclick="A.kick('${id}')">เตะ</button>`:''}</div></div>`).join('');
  return `<div class="sec"><b>คนในห้อง</b><span>${Object.keys(r.users).length} คน</span></div>`+rows+
   (local&&mod?'<div class="search" style="position:static;padding-top:10px"><form onsubmit="A.addPerson(event)"><input id="np" placeholder="เพิ่มชื่อคนในวง (ไม่บังคับ)"><button class="btn sm" style="flex:none">เพิ่ม</button></form></div>':'')+
   '<p class="note">โฮสต์ตั้งแอดมินได้ แอดมินคุมเพลง ข้ามเพลง ลบเพลง ปิดสิทธิ์คน และแก้ตั้งค่าห้องได้ ยกเว้นปิดห้องกับตั้งแอดมิน</p>'}
 function settingsHTML(r){
- const host=isHost(r,S.me),mod=isMod(r,S.me),dis=mod?'':'style="opacity:.5;pointer-events:none"';
+ const host=isHost(r,S.me),mod=isMod(r,S.me),dis=mod?'':'style="opacity:.5;pointer-events:none"',cloud=S.mode==='cloud';
  const sg=(k,o)=>`<div class="seg" ${dis}>${o.map(([v,l])=>`<button class="${r[k]===v?'on':''}" onclick="A.set('${k}','${v}')">${l}</button>`).join('')}</div>`;
+ const tg=(k,l,h,def)=>{const on=def?r[k]!==false:!!r[k];return `<div class="field sw" ${dis}><span style="margin:0;color:var(--tx)">${l}${h?`<div class="hint">${h}</div>`:''}</span><button class="tog ${on?'on':''}" onclick="A.tgl('${k}')"></button></div>`};
  const cds=[[0,'ปิด'],[30,'30 วิ'],[60,'1 นาที'],[180,'3 นาที'],[300,'5 นาที']];
+ const qs=LS.get('dew_q','auto');
  return `<div class="pad">${mod?'':'<div class="banner" style="margin:0 0 6px">เฉพาะโฮสต์เท่านั้นที่แก้ตั้งค่าได้</div>'}
  <div class="field"><span>ใครเพิ่มเพลงได้</span>${sg('addBy',[['all','ทุกคน'],['host','เฉพาะโฮสต์']])}</div>
  <div class="field"><span>ใครกดฟัง / ข้ามเพลงได้</span>${sg('playBy',[['host','เฉพาะโฮสต์'],['all','ทุกคน']])}</div>
@@ -397,53 +453,100 @@ function settingsHTML(r){
  <div class="field"><span>คูลดาวน์หลังเพิ่มเพลง: <b>${r.cooldown>0?fmtCd(r.cooldown):'ปิด'}</b></span><div class="seg" ${dis}>${cds.map(([v,l])=>`<button class="${(r.cooldown||0)===v?'on':''}" onclick="A.cooldown(${v})">${l}</button>`).join('')}</div>
  <div class="join" style="margin-top:8px"><input type="text" inputmode="numeric" id="cdc" placeholder="กำหนดเอง (วินาที)" ${mod?'':'disabled'} style="text-transform:none;letter-spacing:0"><button class="btn ghost sm" ${mod?'':'disabled'} onclick="A.cooldown(document.getElementById('cdc').value)">ตั้งค่า</button></div>
  <div class="hint">เพิ่มเพลงแล้วต้องรอตามเวลานี้ก่อนเพิ่มอีก โฮสต์และแอดมินไม่ติดคูลดาวน์</div></div>
- ${S.mode==='cloud'&&host&&!r.watch?`<div class="field sw"><span style="margin:0;color:var(--tx)">เครื่องนี้เป็นเครื่องเล่นเสียง</span><button class="tog ${S.playerOn?'on':''}" onclick="A.player()"></button></div>`:''}
- ${S.mode==='cloud'?'<button class="btn ghost" onclick="A.share()">แสดง QR ห้อง</button>':''}
+ <div class="field"><span>ความยาววิดีโอสูงสุด: <b>${r.maxMin>0?r.maxMin+' นาที':'ไม่จำกัด'}</b></span><div class="seg" ${dis}>${[[5,'5'],[10,'10'],[15,'15'],[20,'20'],[0,'ไม่จำกัด']].map(([v,l])=>`<button class="${(r.maxMin||0)===v?'on':''}" onclick="A.maxMin(${v})">${l}</button>`).join('')}</div><div class="hint">วิดีโอที่ยาวกว่านี้จะถูกข้ามอัตโนมัติตอนเริ่มเล่น (ถ้าใส่ YouTube API key จะกันตั้งแต่ตอนเพิ่มด้วย)</div></div>
+ ${tg('approve','โหมดขออนุมัติเพลง','เพลงของสมาชิกต้องให้โฮสต์/แอดมินกดอนุมัติก่อนเข้าคิว')}
+ ${cloud?tg('locked','🔒 ล็อกห้อง','ไม่รับคนใหม่เข้าห้อง คนที่อยู่แล้วยังอยู่ต่อได้')+tg('voteSkip','🗳 โหวตข้ามเพลง','คนที่ไม่มีสิทธิ์ข้ามเพลงโหวตได้ ครบครึ่งหนึ่งของคนออนไลน์จะข้ามให้')+tg('chatOn','💬 เปิดแชตและอีโมจิในห้อง','',true):''}
+ ${isPlayer()?`<div class="field"><span>คุณภาพวิดีโอ (เครื่องนี้)</span><div class="seg">${[['auto','อัตโนมัติ'],['480','480p'],['720','720p'],['1080','1080p']].map(([v,l])=>`<button class="${qs===v?'on':''}" onclick="A.quality('${v}')">${l}</button>`).join('')}</div><div class="hint">YouTube ถือเป็นคำขอเท่านั้น ถ้าเน็ตช้าหรือวิดีโอไม่มีความละเอียดนั้นอาจได้ต่ำกว่า</div></div>`:''}
+ ${cloud&&r.chatOn!==false?`<div class="field sw"><span style="margin:0;color:var(--tx)">แสดงแชตและอีโมจิบนเครื่องนี้</span><button class="tog ${S.chatHide?'':'on'}" onclick="A.chatHide()"></button></div>`:''}
+ ${cloud&&host&&!r.watch?`<div class="field sw"><span style="margin:0;color:var(--tx)">เครื่องนี้เป็นเครื่องเล่นเสียง</span><button class="tog ${S.playerOn?'on':''}" onclick="A.player()"></button></div>`:''}
+ ${cloud?'<button class="btn ghost" onclick="A.share()">แสดง QR ห้อง</button>':''}
  ${mod?'<button class="btn ghost" style="margin-top:8px" onclick="A.clear()">ล้างคิวทั้งหมด</button>':''}
  ${host?'<button class="btn ghost" style="margin-top:8px;color:var(--bad)" onclick="A.close()">ปิดห้อง (ลบห้องถาวร)</button>':''}
  <button class="btn ghost" style="margin-top:8px" onclick="A.leave()">ออกจากห้อง (ห้องยังอยู่)</button></div>`}
 /* ---------- เพลย์ลิสต์ส่วนตัว (เก็บถาวรในเบราว์เซอร์ของเครื่องนี้) ---------- */
 const persist=()=>LS.set('dew_lists',S.lists);
+const getList=id=>S.lists.find(x=>x.id===id)||(S.R&&S.R.playlists||[]).find(x=>x.id===id);
 function listsHTML(r){
+ const qb=`<div class="note qbar" style="margin:8px 16px 0">${quotaHTML(r)}</div>`,host=isHost(r,S.me);
+ const paste=(kind,id)=>`<div class="search" style="position:static;padding-top:6px"><form onsubmit="A.paste(event,'${kind}','${id}')"><input id="rl" placeholder="วางลิงก์ YouTube (วางหลายลิงก์ได้)"><button class="btn sm" style="flex:none">+ เพลง</button></form></div>`;
+ const rows=(L,ed)=>(L.songs||[]).map((s,i)=>`<div class="item">${thumb(s.vid,'sm')}<div class="ti"><b>${esc(s.t)}</b><small>${esc(s.a)}</small></div><div class="act"><button class="go" onclick="A.addOne('${L.id}',${i})">+</button>${ed?`<button onclick="A.rmSong('${L.id}',${i})">✕</button>`:''}</div></div>`).join('')||'<div class="empty">เพลย์ลิสต์ว่าง</div>';
  const ST=STARTERS.find(x=>x.id===S.openList);
- if(ST)return `<div class="sec"><button onclick="A.open(null)" style="color:var(--mut)">‹ กลับ</button><b>${esc(ST.emoji+' '+ST.name)}</b><span></span></div>`+marquee(ST.songs,ST.id)+`<div class="pad" style="padding-top:0"><button class="btn" onclick="A.addStarterAll('${ST.id}')">+ เพิ่มทั้งหมดเข้าคิว (${ST.songs.length})</button><p class="hint">แตะปกเพลงด้านบน หรือกด + ที่เพลงเพื่อเพิ่มเข้าคิว ครั้งแรกจะใช้เวลาหาเพลงเล็กน้อย</p></div>`+
+ if(ST)return qb+`<div class="sec"><button onclick="A.open(null)" style="color:var(--mut)">‹ กลับ</button><b>${esc(ST.emoji+' '+ST.name)}</b><span></span></div>`+marquee(ST.songs,ST.id)+`<div class="pad" style="padding-top:0"><button class="btn" onclick="A.addStarterAll('${ST.id}')">+ เพิ่มทั้งหมดเข้าคิว (${ST.songs.length})</button><p class="hint">แตะปกเพลงด้านบน หรือกด + ที่เพลงเพื่อเพิ่มเข้าคิว</p></div>`+
   ST.songs.map((s,i)=>`<div class="item"><img class="th sm" data-cv="${esc(s.a)}|${esc(s.t)}" alt="" style="background:hsl(${hue(s.t)} 55% 35%)"><div class="ti"><b>${esc(s.t)}</b><small>${esc(s.a)}</small></div><div class="act"><button onclick="A.saveStarter('${ST.id}',${i})">💾</button><button class="go" onclick="A.addStarterOne('${ST.id}',${i})">+</button></div></div>`).join('');
+ const RL=r.playlists.find(x=>x.id===S.openList);
+ if(RL)return qb+`<div class="sec"><button onclick="A.open(null)" style="color:var(--mut)">‹ กลับ</button><b>🏠 ${esc(RL.name)}</b>${host?`<button onclick="A.delList('${RL.id}')" style="color:var(--bad)">ลบ</button>`:'<span></span>'}</div><div class="pad" style="padding-top:0"><button class="btn" onclick="A.addAll('${RL.id}')" ${RL.songs.length?'':'disabled'}>+ เพิ่มทั้งหมดเข้าคิว (${RL.songs.length})</button></div>`+(host?paste('room',RL.id):'<p class="note">เพลย์ลิสต์ของห้อง แก้ไขได้เฉพาะโฮสต์</p>')+rows(RL,host);
  const L=S.lists.find(x=>x.id===S.openList);
  if(!L){S.openList=null;
-  return `<div class="sec"><b>เพลย์ลิสต์เริ่มต้น</b><span>แตะเพื่อเปิด</span></div>`+STARTERS.map(x=>`<div class="pl" onclick="A.open('${x.id}')"><div class="th sm av" style="background:hsl(${hue(x.name)} 60% 40%)">${x.emoji}</div><div class="ti"><b>${esc(x.name)}</b><small>${x.songs.length} เพลง</small></div><span>›</span></div>`).join('')+
+  return qb+`<div class="sec"><b>เพลย์ลิสต์เริ่มต้น</b><span>แตะเพื่อเปิด</span></div>`+STARTERS.map(x=>`<div class="pl" onclick="A.open('${x.id}')"><div class="th sm av" style="background:hsl(${hue(x.name)} 60% 40%)">${x.emoji}</div><div class="ti"><b>${esc(x.name)}</b><small>${x.songs.length} เพลง</small></div><span>›</span></div>`).join('')+
+  `<div class="sec"><b>🏠 เพลย์ลิสต์ของห้อง</b><span>ทุกคนเห็น · โฮสต์แก้ได้</span></div>`+
+  (host?`<div class="search" style="position:static"><form onsubmit="A.rnew(event)"><input id="rn" placeholder="ชื่อเพลย์ลิสต์ห้องใหม่"><button class="btn sm" style="flex:none">สร้าง</button></form></div>`:'')+
+  (r.playlists.length?r.playlists.map(l=>`<div class="pl" onclick="A.open('${l.id}')"><div class="th sm av" style="background:hsl(${hue(l.name)} 60% 40%)">🏠</div><div class="ti"><b>${esc(l.name)}</b><small>${l.songs.length} เพลง</small></div><span>›</span></div>`).join(''):'<div class="empty" style="padding:14px">ยังไม่มีเพลย์ลิสต์ของห้อง'+(host?' สร้างด้านบนแล้ววางลิงก์เพลงได้เลย':'')+'</div>')+
   `<div class="sec"><b>เพลย์ลิสต์ของฉัน</b><span>เก็บไว้ในเครื่องนี้</span></div>
   <div class="search" style="position:static"><form onsubmit="A.newList(event)"><input id="nl" placeholder="ชื่อเพลย์ลิสต์ใหม่"><button class="btn sm" style="flex:none">สร้าง</button></form></div>`+
   (S.lists.length?S.lists.map(l=>`<div class="pl" onclick="A.open('${l.id}')"><div class="th sm av" style="background:hsl(${hue(l.name)} 60% 40%)">📚</div><div class="ti"><b>${esc(l.name)}</b><small>${l.songs.length} เพลง</small></div><span>›</span></div>`).join(''):'<div class="empty">ยังไม่มีเพลย์ลิสต์ของคุณ<br>สร้างด้านบน หรือกด 💾 ที่เพลงเพื่อบันทึก</div>')}
- return `<div class="sec"><button onclick="A.open(null)" style="color:var(--mut)">‹ กลับ</button><b>${esc(L.name)}</b><button onclick="A.delList('${L.id}')" style="color:var(--bad)">ลบ</button></div>
- <div class="pad" style="padding-top:0"><button class="btn" onclick="A.addAll('${L.id}')" ${L.songs.length?'':'disabled'}>+ เพิ่มทั้งหมดเข้าคิว (${L.songs.length})</button></div>`+
- (L.songs.map((s,i)=>`<div class="item">${thumb(s.vid,'sm')}<div class="ti"><b>${esc(s.t)}</b><small>${esc(s.a)}</small></div><div class="act"><button class="go" onclick="A.addOne('${L.id}',${i})">+</button><button onclick="A.rmSong('${L.id}',${i})">✕</button></div></div>`).join('')||'<div class="empty">เพลย์ลิสต์ว่าง</div>')}
+ return qb+`<div class="sec"><button onclick="A.open(null)" style="color:var(--mut)">‹ กลับ</button><b>${esc(L.name)}</b><button onclick="A.delList('${L.id}')" style="color:var(--bad)">ลบ</button></div>
+ <div class="pad" style="padding-top:0"><button class="btn" onclick="A.addAll('${L.id}')" ${L.songs.length?'':'disabled'}>+ เพิ่มทั้งหมดเข้าคิว (${L.songs.length})</button></div>`+paste('mine',L.id)+rows(L,true)}
 
 function saveModal(song){
- if(!song)return;S.pend={vid:song.vid,t:song.t,a:song.a};
- $('modal').innerHTML=`<div class="sheet" style="text-align:left"><b>บันทึกลงเพลย์ลิสต์</b><div style="margin:10px 0;max-height:40vh;overflow:auto">${S.lists.map(l=>`<button class="btn ghost" style="margin-bottom:8px;text-align:left" onclick="A.saveTo('${l.id}')">📚 ${esc(l.name)} (${l.songs.length})</button>`).join('')}</div>
- <div class="join"><input id="npl" placeholder="ชื่อเพลย์ลิสต์ใหม่" style="text-transform:none;letter-spacing:0;text-align:left"><button class="btn sm" onclick="A.saveNew()">สร้าง</button></div>
+ if(!song)return;S.pend={vid:song.vid,t:song.t,a:song.a||''};const r=S.R,host=r&&isHost(r,S.me);
+ $('modal').innerHTML=`<div class="sheet" style="text-align:left"><b>บันทึกลงเพลย์ลิสต์</b><div style="margin:10px 0;max-height:40vh;overflow:auto">
+ ${host?`<div class="hint" style="margin:0 0 6px">เพลย์ลิสต์ของห้อง (ทุกคนเห็น)</div>`+r.playlists.map(l=>`<button class="btn ghost" style="margin-bottom:8px;text-align:left" onclick="A.saveRoomTo('${l.id}')">🏠 ${esc(l.name)} (${l.songs.length})</button>`).join('')+`<div class="join" style="margin-bottom:12px"><input id="npr" placeholder="สร้างเพลย์ลิสต์ห้องใหม่" style="text-transform:none;letter-spacing:0;text-align:left"><button class="btn sm" onclick="A.saveRoomNew()">สร้าง</button></div><div class="hint" style="margin:0 0 6px">เพลย์ลิสต์ของฉัน (เฉพาะเครื่องนี้)</div>`:''}
+ ${S.lists.map(l=>`<button class="btn ghost" style="margin-bottom:8px;text-align:left" onclick="A.saveTo('${l.id}')">📚 ${esc(l.name)} (${l.songs.length})</button>`).join('')}</div>
+ <div class="join"><input id="npl" placeholder="ชื่อเพลย์ลิสต์ใหม่ของฉัน" style="text-transform:none;letter-spacing:0;text-align:left"><button class="btn sm" onclick="A.saveNew()">สร้าง</button></div>
  <button class="btn ghost" style="margin-top:12px" onclick="document.getElementById('modal').classList.remove('on')">ปิด</button></div>`;
  $('modal').classList.add('on');$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('on')}}
 async function addStarterSong(s){toast('กำลังหาเพลง...');const x=await resolveSong(s);if(x)await addSongs([x])}
 async function addSongs(songs){
- let n=0;
- const e=await act(r=>{n=0;const id=S.me;
+ let n=0,why='',pend=false;
+ const e=await act(r=>{n=0;why='';pend=false;const id=S.me;
   if(!canAdd(r,id))return r.users[id]&&r.users[id].muted?'โฮสต์ปิดสิทธิ์เพิ่มเพลงของคุณอยู่':'ห้องนี้ให้เฉพาะโฮสต์เพิ่มเพลง';
   const cl=cdLeft(r,id);if(cl>0)return 'รออีก '+cl+' วินาที ก่อนเพิ่มเพลงถัดไป';
   for(const s of songs){
-   if(r.queue.some(q=>q.vid===s.vid)||(r.now&&r.now.vid===s.vid))continue;
-   if(!isMod(r,id)&&r.limit>0&&mine(r,id)>=r.limit)break;
-   r.queue.push({qid:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),vid:s.vid,t:s.t,a:s.a,by:id,top:false});n++;if(r.cooldown&&!isMod(r,id)){r.users[id].lastAdd=Date.now();break}}
-  if(!r.now&&n)advance(r);
-  if(!n)return 'ไม่มีเพลงที่เพิ่มได้ (ซ้ำกับในคิว หรือครบโควตาแล้ว)'});
- if(!e)toast('เพิ่ม '+n+' เพลงเข้าคิวแล้ว')}
+   if(r.queue.some(q=>q.vid===s.vid)||r.pending.some(q=>q.vid===s.vid)||(r.now&&r.now.vid===s.vid)){why=why||'เพลงนี้อยู่ในคิวแล้ว';continue}
+   if(s.d&&r.maxMin>0&&s.d>r.maxMin*60){why=why||'วิดีโอยาวเกิน '+r.maxMin+' นาที';continue}
+   if(!isMod(r,id)&&r.limit>0&&mine(r,id)>=r.limit){why=why||'คุณเพิ่มครบ '+r.limit+' เพลงแล้ว รอเพลงของคุณถูกเล่นก่อน';break}
+   const it={qid:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),vid:s.vid,t:s.t,a:s.a||'',by:id,top:false};
+   if(r.approve&&!isMod(r,id)){r.pending.push(it);pend=true}else r.queue.push(it);
+   n++;if(r.cooldown&&!isMod(r,id)){r.users[id].lastAdd=Date.now();break}}
+  if(!r.now&&r.queue.length)advance(r);
+  if(!n)return why||'เพิ่มเพลงไม่ได้'});
+ if(!e)toast(pend?'ส่งคำขอ '+n+' เพลงแล้ว รอโฮสต์อนุมัติ':(songs.length===1?'เพิ่มแล้ว: '+songs[0].t:'เพิ่ม '+n+' เพลงเข้าคิวแล้ว'))}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&S.fs){S.fs=false;$('ytwrap').classList.remove('fs')}});
+
+/* ---------- แชต / อีโมจิ (เฉพาะห้องหลายเครื่อง เก็บที่ chat/รหัสห้อง) ---------- */
+S.chat=[];S.chatHide=LS.get('dew_chathide',false);
+let chatUn=null,chatReady=false,lastSend=0;
+const chatOn=()=>S.mode==='cloud'&&!!S.R&&S.R.chatOn!==false&&!S.chatHide;
+function chatStart(){chatStop();if(S.mode!=='cloud'||!cloudBE)return;chatReady=false;setTimeout(()=>{chatReady=true},1800);
+ chatUn=cloudBE.chatSub(S.code,(k,m)=>{if(S.chat.some(x=>x.k===k))return;S.chat.push({k,...m});S.chat.sort((a,b)=>(a.at||0)-(b.at||0));if(chatReady&&m.e&&m.u!==uid&&chatOn())floatEmoji(m.e);renderChat()},k=>{S.chat=S.chat.filter(x=>x.k!==k);renderChat()})}
+function chatStop(){if(chatUn){chatUn();chatUn=null}S.chat=[]}
+function floatEmoji(e){const f=$('fx');if(!f)return;const x=document.createElement('span');x.className='fl';x.textContent=e;x.style.left=(8+Math.random()*80)+'%';x.style.setProperty('--dx',(Math.random()*60-30)+'px');f.appendChild(x);setTimeout(()=>x.remove(),3200)}
+const chatListHTML=()=>S.chat.length?S.chat.map(m=>`<div class="cm"><b>${esc(m.n)}</b> ${m.t?esc(m.t):esc(m.e)}${S.R&&isMod(S.R,S.me)?`<button onclick="A.chatDel('${m.k}')">✕</button>`:''}</div>`).join(''):'<div class="empty" style="padding:14px">ยังไม่มีข้อความ</div>';
+function renderChat(){
+ const box=$('chatbox'),r=S.R;
+ if(box&&r){
+  if(S.mode!=='cloud'||r.chatOn===false)box.innerHTML='';
+  else if(S.chatHide)box.innerHTML='<button class="chip" onclick="A.chatHide()">💬 แสดงแชตและอีโมจิ</button>';
+  else{const last=S.chat.filter(m=>m.t).slice(-3);
+   box.innerHTML=`<div class="rx">${['❤️','😂','🔥','👏','😮','🎉'].map(e=>`<button onclick="A.react('${e}')">${e}</button>`).join('')}<button onclick="A.chatOpen()">💬</button><button onclick="A.chatHide()" title="ซ่อน">✕</button></div>${last.length?`<div class="cs">${last.map(m=>`<div><b>${esc(m.n)}</b> ${esc(m.t)}</div>`).join('')}</div>`:''}`}}
+ const l=$('cml');if(l){l.innerHTML=chatListHTML();l.scrollTop=l.scrollHeight}
+}
+async function sendChat(m){
+ const r=S.R;if(!r||S.mode!=='cloud'||r.chatOn===false)return false;const u=r.users[uid];if(!u)return false;
+ if(u.cmuted){toast('โฮสต์ปิดแชตของคุณอยู่');return false}
+ if(Date.now()-lastSend<2000){toast('ช้าลงหน่อย ส่งได้ทุก 2 วินาที');return false}
+ lastSend=Date.now();
+ try{await cloudBE.chatPush(S.code,{u:uid,n:u.name||'?',at:Date.now(),...m});if(S.chat.length>=40)cloudBE.chatDel(S.code,S.chat[0].k);return true}catch{toast('ส่งไม่ได้ ตรวจ Firebase rules ว่ามี chat หรือยัง');return false}}
+function recHist(r){const c=r.now;if(!c||!c.dur)return;const k=S.code+':'+c.n+':'+c.vid;if(S.rk===k)return;S.rk=k;
+ let H=LS.get('dew_hist',[]).filter(x=>x.vid!==c.vid);H.unshift({vid:c.vid,t:c.t,a:c.a||''});LS.set('dew_hist',H.slice(0,50))}
 
 /* ---------- เข้าห้อง ---------- */
 let cloudBE=null;
 function onRoom(r){
  if(!r){if(S.R)toast('ห้องถูกปิดแล้ว');forgetRoom(S.mode,S.code);LS.del('dew_last');S.R=null;S.mode=null;home();return}
- norm(r);const p=S.R&&S.R.now,c=r.now;
+ norm(r);
+ if(S.mode==='cloud'&&r.banned[uid]){toast('คุณถูกเตะออกจากห้อง');forgetRoom('cloud',S.code);LS.del('dew_last');if(unsub)unsub();chatStop();S.R=null;S.mode=null;home();return}
+ recHist(r);const p=S.R&&S.R.now,c=r.now;
  if(!p||!c||p.pos!==c.pos||p.n!==c.n||S.R.playing!==r.playing)S.posRecv=Date.now();
  S.R=r;saveMeta(r);
  if(S.mode==='cloud'&&Date.now()-lastTouch>600000){lastTouch=Date.now();cloudBE.touch(S.code)}
@@ -457,11 +560,13 @@ function saveMeta(r){
  if(i<0)L.unshift({mode:S.mode,code:S.code,name:r.name});else if(L[i].name!==r.name)L[i].name=r.name;else return;
  LS.set('dew_rooms',L.slice(0,8))}
 function forgetRoom(mode,code){LS.set('dew_rooms',LS.get('dew_rooms',[]).filter(x=>!(x.mode===mode&&x.code===code)))}
-function enter(){LS.set('dew_last',{mode:S.mode,code:S.code});S.bodyTab=null;if(unsub)unsub();unsub=backend.sub(onRoom)}
+function enter(){LS.set('dew_last',{mode:S.mode,code:S.code});S.bodyTab=null;if(unsub)unsub();unsub=backend.sub(onRoom);chatStart()}
 async function joinFlow(code){
  S.mode='cloud';S.code=code;backend=cloudBE;
  const r=await cloudBE.get(code);
  if(!r){toast('ไม่พบห้อง '+code+' (อาจถูกลบแล้ว)');forgetRoom('cloud',code);S.mode=null;home();return}
+ if(r.banned&&r.banned[uid]){toast('คุณถูกเตะออกจากห้องนี้');forgetRoom('cloud',code);S.mode=null;home();return}
+ if(r.locked&&!(r.users&&r.users[uid])){toast('ห้องนี้ถูกล็อก ไม่รับคนใหม่');S.mode=null;home();return}
  const name=LS.get('dew_name','');
  if(r.users&&r.users[uid]){enter();return}
  $('room').hidden=true;$('screen').hidden=false;
@@ -471,7 +576,7 @@ async function resume(){
  const last=LS.get('dew_last',null);if(!last)return false;
  if(last.mode==='local'){if(!localBE.load())return false;S.mode='local';S.code='LOCAL';backend=localBE;enter();return true}
  if(last.mode==='cloud'&&cloudBE&&LS.get('dew_name','')){
-  const r=await cloudBE.get(last.code);if(!r)return false;
+  const r=await cloudBE.get(last.code);if(!r||(r.banned&&r.banned[uid]))return false;
   S.mode='cloud';S.code=last.code;backend=cloudBE;
   await backend.mutate(x=>{norm(x);if(!x.users[uid])x.users[uid]={name:LS.get('dew_name','')}});
   enter();return true}
@@ -490,15 +595,38 @@ const A=window.A={
  saveNew(){const n=$('npl').value.trim();if(!n||!S.pend)return toast('ใส่ชื่อเพลย์ลิสต์ก่อน');S.lists.push({id:'p'+Date.now().toString(36),name:n,songs:[S.pend]});persist();toast('สร้าง '+n+' แล้ว');$('modal').classList.remove('on');renderBody()},
  newList(e){e.preventDefault();const n=$('nl').value.trim();if(!n)return;S.lists.push({id:'p'+Date.now().toString(36),name:n,songs:[]});persist();S.openList=S.lists[S.lists.length-1].id;renderBody()},
  open(id){S.openList=id;renderBody()},
- delList(id){if(!confirm('ลบเพลย์ลิสต์นี้?'))return;S.lists=S.lists.filter(x=>x.id!==id);persist();S.openList=null;renderBody()},
- rmSong(id,i){const L=S.lists.find(x=>x.id===id);if(!L)return;L.songs.splice(i,1);persist();renderBody()},
- addOne(id,i){const L=S.lists.find(x=>x.id===id);if(L&&L.songs[i])addSongs([L.songs[i]])},
- addAll(id){const L=S.lists.find(x=>x.id===id);if(L)addSongs(L.songs)},
+ delList(id){if(!confirm('ลบเพลย์ลิสต์นี้?'))return;S.openList=null;if(id.startsWith('rp')){act(r=>{if(!isHost(r,S.me))return;r.playlists=r.playlists.filter(x=>x.id!==id)});return}S.lists=S.lists.filter(x=>x.id!==id);persist();renderBody()},
+ rmSong(id,i){if(id.startsWith('rp')){act(r=>{if(!isHost(r,S.me))return;const L=r.playlists.find(x=>x.id===id);if(L)L.songs.splice(i,1)});return}const L=S.lists.find(x=>x.id===id);if(!L)return;L.songs.splice(i,1);persist();renderBody()},
+ addOne(id,i){const L=getList(id);if(L&&L.songs[i])addSongs([L.songs[i]])},
+ addAll(id){const L=getList(id);if(L)addSongs(L.songs)},
  async openRoom(mode,code){if(mode==='local'){if(!localBE.load()){forgetRoom('local','LOCAL');toast('ห้องนี้ถูกลบแล้ว');return home()}S.mode='local';S.code='LOCAL';backend=localBE;enter()}else if(cloudBE)joinFlow(code)},
  forget(mode,code){forgetRoom(mode,code);home()},
  qv(v){S.qview=v;renderBody()},
- addHist(i){const H=[...S.R.history].reverse();if(H[i])addSongs([H[i]])},
- saveH(i){const H=[...S.R.history].reverse();saveModal(H[i])},
+ addHist(i){const H=LS.get('dew_hist',[]);if(H[i])addSongs([H[i]])},
+ saveH(i){saveModal(LS.get('dew_hist',[])[i])},
+ clearHist(){if(!confirm('ล้างประวัติเพลงของเครื่องนี้?'))return;LS.set('dew_hist',[]);renderBody()},
+ tgl(k){act(r=>{if(!isMod(r,S.me))return;const cur=k==='chatOn'?r[k]!==false:!!r[k];r[k]=!cur})},
+ maxMin(v){act(r=>{if(!isMod(r,S.me))return;r.maxMin=+v||0})},
+ quality(v){LS.set('dew_q',v);if(yt&&ytReady&&QMAP[v]){try{yt.setPlaybackQuality(QMAP[v])}catch{}}toast('ตั้งคุณภาพ '+(v==='auto'?'อัตโนมัติ':v+'p')+' แล้ว (มีผลกับเพลงถัดไปชัดเจนที่สุด)');S.bodyTab=null;renderBody()},
+ syncNow(){const r=S.R;if(r&&r.now&&yt&&ytReady&&unlocked){try{yt.seekTo(estPos(r),true)}catch{}toast('ซิงก์กับโฮสต์แล้ว')}else toast('กดเข้าร่วมดูก่อน')},
+ async vote(){let ok=false;const e=await act(r=>{if(!r.voteSkip||!r.now)return;if(canPlay(r,S.me))return 'คุณกดข้ามเองได้เลย';if(!r.votes||r.votes.n!==r.now.n)r.votes={n:r.now.n,by:{}};r.votes.by[S.me]=true;if(r.users[S.me])r.users[S.me].seen=Date.now();ok=true;if(Object.keys(r.votes.by).length>=voteNeed(r)){r.votes=null;advance(r)}});if(!e&&ok)toast('โหวตข้ามแล้ว')},
+ approve(qid){act(r=>{if(!isMod(r,S.me))return;const i=r.pending.findIndex(x=>x.qid===qid);if(i<0)return;const it=r.pending.splice(i,1)[0];r.queue.push(it);if(!r.now)advance(r)})},
+ reject(qid){act(r=>{const p=r.pending.find(x=>x.qid===qid);if(!p)return;if(p.by!==S.me&&!isMod(r,S.me))return;r.pending=r.pending.filter(x=>x.qid!==qid)})},
+ kick(id){if(!confirm('เตะคนนี้ออกจากห้อง? เขาจะเข้าห้องนี้อีกไม่ได้'))return;act(r=>{if(!isMod(r,S.me)||isMod(r,id)||!r.users[id])return;delete r.users[id];r.banned[id]=true;r.queue=r.queue.filter(q=>q.by!==id);r.pending=r.pending.filter(q=>q.by!==id)})},
+ cmute(id){act(r=>{if(!isMod(r,S.me)||!r.users[id]||isMod(r,id))return;r.users[id].cmuted=!r.users[id].cmuted})},
+ react(e){if(!chatOn())return;if(Date.now()-lastSend<2000)return toast('ช้าลงหน่อย ส่งได้ทุก 2 วินาที');floatEmoji(e);sendChat({e})},
+ chatHide(){S.chatHide=!S.chatHide;LS.set('dew_chathide',S.chatHide);S.bodyTab=null;renderChat();renderBody()},
+ chatOpen(){$('modal').innerHTML=`<div class="sheet" style="text-align:left"><b>💬 แชตห้อง</b><div id="cml" class="cml"></div><form class="join" onsubmit="A.chatSend(event)"><input id="cmi" maxlength="120" placeholder="พิมพ์ข้อความ..." style="text-transform:none;letter-spacing:0;text-align:left"><button class="btn sm" style="flex:none">ส่ง</button></form><button class="btn ghost" style="margin-top:10px" onclick="document.getElementById('modal').classList.remove('on')">ปิด</button></div>`;$('modal').classList.add('on');$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('on')};renderChat()},
+ async chatSend(e){e.preventDefault();const i=$('cmi'),t=i.value.trim();if(!t)return;if(await sendChat({t:t.slice(0,120)}))i.value=''},
+ chatDel(k){if(S.R&&isMod(S.R,S.me))cloudBE.chatDel(S.code,k)},
+ async paste(e,kind,id){e.preventDefault();const inp=$('rl');const ids=[...new Set([...inp.value.matchAll(YTRE)].map(m=>m[1]))];if(!ids.length)return toast('ไม่พบลิงก์ YouTube');inp.value='';toast('กำลังดึงชื่อเพลง...');
+  const songs=[];for(const v of ids.slice(0,30))songs.push(await fetchLink(v));
+  if(kind==='room'){const er=await act(r=>{if(!isHost(r,S.me))return 'เฉพาะโฮสต์เท่านั้น';const L=r.playlists.find(x=>x.id===id);if(!L)return;for(const s of songs)if(!L.songs.some(x=>x.vid===s.vid))L.songs.push(s)});if(er)return}
+  else{const L=S.lists.find(x=>x.id===id);if(!L)return;for(const s of songs)if(!L.songs.some(x=>x.vid===s.vid))L.songs.push(s);persist();renderBody()}
+  toast('เพิ่ม '+songs.length+' เพลงลงเพลย์ลิสต์แล้ว')},
+ rnew(e){e.preventDefault();const n=$('rn').value.trim().slice(0,40);if(!n)return;const id='rp'+Date.now().toString(36);S.openList=id;act(r=>{if(!isHost(r,S.me))return 'เฉพาะโฮสต์สร้างได้';r.playlists.push({id,name:n,songs:[]})})},
+ saveRoomTo(id){const sp=S.pend;if(!sp)return;act(r=>{if(!isHost(r,S.me))return;const L=r.playlists.find(x=>x.id===id);if(!L)return;if(!L.songs.some(x=>x.vid===sp.vid))L.songs.push(sp)});toast('บันทึกลงเพลย์ลิสต์ห้องแล้ว');$('modal').classList.remove('on')},
+ saveRoomNew(){const n=$('npr').value.trim().slice(0,40),sp=S.pend;if(!n||!sp)return toast('ใส่ชื่อเพลย์ลิสต์ก่อน');act(r=>{if(!isHost(r,S.me))return;r.playlists.push({id:'rp'+Date.now().toString(36),name:n,songs:[sp]})});toast('สร้าง '+n+' แล้ว');$('modal').classList.remove('on')},
  addPerson(e){e.preventDefault();const n=$('np').value.trim();if(!n)return;act(r=>{if(!isMod(r,S.me))return;r.users['l'+Date.now().toString(36)]={name:n.slice(0,20)}});$('np').value=''},
  rmPerson(id){act(r=>{if(!isMod(r,S.me)||isHost(r,id))return;delete r.users[id];delete r.admins[id];r.queue=r.queue.filter(q=>q.by!==id)})},
  rename(id){const n=(prompt('ชื่อใหม่')||'').trim().slice(0,20);if(!n)return;if(id===S.me&&S.mode==='cloud')LS.set('dew_name',n);act(r=>{if(!r.users[id])return;if(id!==S.me&&!(S.mode==='local'&&isMod(r,S.me)))return;r.users[id].name=n})},
@@ -533,7 +661,7 @@ const A=window.A={
   const r=await cloudBE.get(code);if(!r)return toast('ไม่พบห้อง');
   if(r.pin&&$('j_pin').value!==r.pin)return toast('รหัสผ่านห้องไม่ถูกต้อง');
   LS.set('dew_name',name);S.mode='cloud';S.code=code;backend=cloudBE;
-  await backend.mutate(x=>{norm(x);x.users[uid]={...(x.users[uid]||{}),name}});enter()},
+  let err='';await backend.mutate(x=>{norm(x);err='';if(x.banned[uid]){err='คุณถูกเตะออกจากห้องนี้';return}if(x.locked&&!x.users[uid]){err='ห้องนี้ถูกล็อก ไม่รับคนใหม่';return}x.users[uid]={...(x.users[uid]||{}),name}});if(err){toast(err);S.mode=null;return home()}enter()},
  share(){
   const url=location.origin+location.pathname+'?r='+S.code;
   const q=qrcode(0,'M');q.addData(url);q.make();
@@ -545,9 +673,7 @@ const A=window.A={
   const m=q.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([\w-]{11})/);
   if(m){
    S.rnote='กำลังดึงชื่อเพลง...';S.res=[];renderRes();
-   let t='วิดีโอ YouTube',a='';
-   try{const rs=await fetch('https://www.youtube.com/oembed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+m[1])+'&format=json');if(rs.ok){const j=await rs.json();t=j.title;a=j.author_name}}catch{}
-   S.res=[{vid:m[1],t,a}];S.rnote='';renderRes();return}
+   const x=await fetchLink(m[1]);const dm=await getDurs([m[1]]);x.d=dm[m[1]];S.res=[x];S.rnote='';renderRes();return}
   if(!CFG.youtubeApiKey){S.res=[];S.rnote='ยังไม่ได้ใส่ YouTube API key ใน config.js ตอนนี้วางลิงก์ YouTube แทนได้';renderRes();return}
   S.rnote='กำลังค้นหา...';S.res=[];renderRes();
   try{
@@ -555,20 +681,11 @@ const A=window.A={
    const rs=await fetch(u),j=await rs.json();
    if(!rs.ok)throw new Error((j.error&&j.error.message)||'error');
    S.res=(j.items||[]).map(i=>({vid:i.id.videoId,t:dec(i.snippet.title),a:dec(i.snippet.channelTitle)}));
+   {const dm=await getDurs(S.res.map(x=>x.vid));S.res.forEach(x=>{x.d=dm[x.vid]})}
    S.rnote=S.res.length?'':'ไม่พบเพลงที่ค้นหา';
   }catch(err){S.res=[];S.rnote='ค้นหาไม่ได้: '+err.message}
   renderRes()},
- async add(i){
-  const s=S.res[i];if(!s)return;
-  const e=await act(r=>{const id=S.me;
-   if(!canAdd(r,id))return r.users[id]&&r.users[id].muted?'โฮสต์ปิดสิทธิ์เพิ่มเพลงของคุณอยู่':'ห้องนี้ให้เฉพาะโฮสต์เพิ่มเพลง';
-   if(r.queue.some(q=>q.vid===s.vid)||(r.now&&r.now.vid===s.vid))return 'เพลงนี้อยู่ในคิวแล้ว';
-   if(!isMod(r,id)&&r.limit>0&&mine(r,id)>=r.limit)return 'คุณเพิ่มครบ '+r.limit+' เพลงแล้ว รอเพลงของคุณถูกเล่นก่อน';
-   const cl=cdLeft(r,id);if(cl>0)return 'รออีก '+cl+' วินาที ก่อนเพิ่มเพลงถัดไป';
-   r.queue.push({qid:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),vid:s.vid,t:s.t,a:s.a,by:id,top:false});
-   if(r.cooldown&&!isMod(r,id))r.users[id].lastAdd=Date.now();
-   if(!r.now)advance(r)});
-  if(!e)toast('เพิ่มแล้ว: '+s.t)},
+ add(i){const x=S.res[i];if(x)addSongs([x])},
  play(qid){act(r=>{if(!canPlay(r,S.me))return 'ห้องนี้ให้เฉพาะโฮสต์กดฟัง';const q=r.queue.find(x=>x.qid===qid);if(!q)return;r.queue.forEach(x=>x.top=false);q.top=true;advance(r)})},
  rm(qid){act(r=>{const q=r.queue.find(x=>x.qid===qid);if(!q)return;if(q.by!==S.me&&!isMod(r,S.me))return 'ลบได้เฉพาะเพลงของตัวเอง';r.queue=r.queue.filter(x=>x.qid!==qid)})},
  top(qid){act(r=>{if(!isMod(r,S.me))return;const q=r.queue.find(x=>x.qid===qid);if(!q)return;r.queue.forEach(x=>x.top=false);q.top=true})},
@@ -579,7 +696,7 @@ const A=window.A={
  cooldown(v){act(r=>{if(!isMod(r,S.me))return;r.cooldown=Math.max(0,Math.min(86400,Math.floor(+v)||0))})},
  admin(id){act(r=>{if(!isHost(r,S.me)||!r.users[id]||isHost(r,id))return;if(r.admins[id])delete r.admins[id];else r.admins[id]=true})},
  limit(v){act(r=>{if(!isMod(r,S.me))return;r.limit=(+v>=11?0:+v)})},
- clear(){act(r=>{if(!isMod(r,S.me))return;r.queue=[]})},
+ clear(){act(r=>{if(!isMod(r,S.me))return;r.queue=[];r.pending=[]})},
  player(){S.playerOn=!S.playerOn;LS.set('dew_playeron',S.playerOn);if(!S.playerOn&&yt&&ytReady){try{yt.pauseVideo()}catch{}}renderRoom();if(S.playerOn){loadYT();syncPlayer()}},
  async close(){if(!confirm('ปิดห้องและลบคิวทั้งหมด?'))return;await backend.remove();forgetRoom(S.mode,S.code);LS.del('dew_last');location.href=location.pathname},
  leave(){if(unsub)unsub();LS.del('dew_last');location.href=location.pathname}
